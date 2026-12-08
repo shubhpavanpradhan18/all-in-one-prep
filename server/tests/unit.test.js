@@ -103,3 +103,19 @@ test('requireRole: rejects when req.user is missing (auth middleware skipped)', 
   assert.equal(nextCalled, false);
   assert.equal(res.statusCode, 401);
 });
+
+// --- resource link safety ---
+
+const { isSafeUrl } = require('../controllers/resourceController');
+
+test('isSafeUrl: accepts normal web links', () => {
+  assert.equal(isSafeUrl('https://www.youtube.com/watch?v=abc'), true);
+  assert.equal(isSafeUrl('http://example.com/article'), true);
+});
+
+test('isSafeUrl: blocks javascript: links and junk', () => {
+  assert.equal(isSafeUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeUrl('data:text/html,<script>x</script>'), false);
+  assert.equal(isSafeUrl('not a url'), false);
+  assert.equal(isSafeUrl(undefined), false);
+});

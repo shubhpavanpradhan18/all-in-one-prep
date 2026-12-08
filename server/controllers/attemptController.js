@@ -24,7 +24,13 @@ async function recordAttempt(req, res) {
       timeTakenSec,
     });
 
-    res.status(201).json(attempt);
+    // The answer and explanation are revealed only now, after the student
+    // has committed to an answer. The question list never includes them.
+    res.status(201).json({
+      ...attempt.toObject(),
+      correctAnswer: question.correctAnswer,
+      explanation: question.explanation,
+    });
   } catch (err) {
     res.status(400).json({ message: 'Failed to record attempt', error: err.message });
   }

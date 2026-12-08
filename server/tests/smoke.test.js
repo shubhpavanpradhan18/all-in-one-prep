@@ -96,11 +96,12 @@ test('full Phase 1 flow: register, approve question, attempt, progress', async (
   assert.equal(reviewRes.status, 200);
   assert.equal(reviewRes.body.status, 'approved');
 
-  // 7. Now the student sees it
+  // 7. Now the student sees it, but without the answer
   const listAfterApproval = await request(app)
     .get('/api/questions?module=cs_fundamentals')
     .set('Authorization', `Bearer ${studentToken}`);
   assert.equal(listAfterApproval.body.length, 1);
+  assert.equal(listAfterApproval.body[0].correctAnswer, undefined);
 
   // 8. Student attempts it correctly
   const attemptRes = await request(app)
@@ -113,6 +114,8 @@ test('full Phase 1 flow: register, approve question, attempt, progress', async (
     });
   assert.equal(attemptRes.status, 201);
   assert.equal(attemptRes.body.isCorrect, true);
+  // The answer is revealed only after attempting
+  assert.equal(attemptRes.body.correctAnswer, 'Atomicity, Consistency, Isolation, Durability');
 
   // 9. Progress aggregation reflects it
   const progressRes = await request(app)
@@ -173,6 +176,26 @@ test('weak topics + Prep chat use the student\'s real attempt data', async () =>
   } finally {
     global.fetch = realFetch;
   }
+});
+
+test('a contributor cannot self-approve or self-verify a submission', async () => {
+  const reg = await request(app).post('/api/auth/register').send({
+    name: 'Contrib', email: 'contrib@test.com', password: 'password123',
+  });
+  await User.findByIdAndUpdate(reg.body.user.id, { role: 'contributor' });
+  const token = (await request(app).post('/api/auth/login').send({
+    email: 'contrib@test.com', password: 'password123',
+  })).body.token;
+
+  const res = await request(app).post('/api/questions').set('Authorization', `Bearer ${token}`).send({
+    module: 'aptitude', topic: 'Percentages', type: 'mcq', companyTier: 'A',
+    questionText: '20% of 50?', options: ['5', '10'], correctAnswer: '10',
+    source: 'curated', status: 'approved', verified: true,
+  });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.status, 'pending');
+  assert.equal(res.body.verified, false);
+  assert.equal(res.body.source, 'crowdsourced');
 });
 
 test('rejects requests with no token', async () => {
