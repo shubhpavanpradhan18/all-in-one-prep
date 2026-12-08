@@ -16,6 +16,9 @@ async function register(req, res) {
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'name, email and password are required' });
     }
+    if (password.length < 8) {
+      return res.status(400).json({ message: 'Use at least 8 characters for your password.' });
+    }
 
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) {

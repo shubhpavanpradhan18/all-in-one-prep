@@ -1,0 +1,23 @@
+// Shared labels, so every page names modules and tiers the same way.
+
+export const MODULES = {
+  aptitude: {
+    name: 'Aptitude',
+    blurb: 'Quantitative, logical reasoning and verbal questions.',
+  },
+  dsa: {
+    name: 'DSA',
+    blurb: 'Coding problems on arrays, strings, trees, graphs and more.',
+  },
+  cs_fundamentals: {
+    name: 'CS Fundamentals',
+    blurb: 'Operating systems, DBMS, computer networks and OOP.',
+  },
+}
+
+export const TIERS = {
+  A: { name: 'Tier A', detail: 'Mass recruiters like TCS, Infosys, Wipro' },
+  B: { name: 'Tier B', detail: 'Mid-tier product and IT companies' },
+  C: { name: 'Tier C', detail: 'Product companies and startups' },
+  D: { name: 'Tier D', detail: 'Top-tier companies like Google, Amazon' },
+}
