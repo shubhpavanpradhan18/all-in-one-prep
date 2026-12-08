@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
-import { MODULES, TIERS } from '../constants'
+import { COMPANIES, MODULES, TIERS } from '../constants'
 import QuestionItem from '../components/QuestionItem'
 import VideoPanel from '../components/VideoPanel'
 
@@ -13,6 +13,7 @@ export default function ModulePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tier = searchParams.get('tier') || ''
   const topic = searchParams.get('topic') || ''
+  const company = searchParams.get('company') || ''
 
   const [questions, setQuestions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -26,11 +27,12 @@ export default function ModulePage() {
     setError('')
     const params = { module }
     if (tier) params.companyTier = tier
+    if (company) params.company = company
     api.get('/questions', { params })
       .then((res) => setQuestions(res.data))
       .catch((err) => setError(errorMessage(err, 'Could not load questions.')))
       .finally(() => setLoading(false))
-  }, [module, tier, info])
+  }, [module, tier, company, info])
 
   // Topics come from the questions themselves, so the list never offers a
   // topic that has nothing in it.
@@ -78,8 +80,20 @@ export default function ModulePage() {
             {topic && !topics.includes(topic) && <option value={topic}>{topic}</option>}
           </select>
         </div>
+        <div className="field">
+          <label htmlFor="company">Company test</label>
+          <select id="company" value={company} onChange={(e) => setFilter('company', e.target.value)}>
+            <option value="">Any company</option>
+            {COMPANIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
       </div>
       {tier && <p className="small muted" style={{ marginTop: '-0.75rem' }}>{TIERS[tier].detail}.</p>}
+      {company && (
+        <p className="small muted" style={{ marginTop: tier ? 0 : '-0.75rem' }}>
+          Showing questions that match {company}'s test pattern. <Link to="/companies">See {company}'s full test format</Link>.
+        </p>
+      )}
 
       <div className="two-col">
         <div>
@@ -88,7 +102,7 @@ export default function ModulePage() {
             <p className="muted">Loading questions…</p>
           ) : visible.length === 0 ? (
             <div className="empty">
-              <p>No questions here yet{tier ? ` for ${TIERS[tier].name}` : ''}{topic ? ` in ${topic}` : ''}.</p>
+              <p>No questions here yet{tier ? ` for ${TIERS[tier].name}` : ''}{topic ? ` in ${topic}` : ''}{company ? ` matching ${company}` : ''}.</p>
               <p className="small">Try another tier or topic, or ask Prep for a practice question.</p>
             </div>
           ) : (

@@ -119,3 +119,41 @@ test('isSafeUrl: blocks javascript: links and junk', () => {
   assert.equal(isSafeUrl('not a url'), false);
   assert.equal(isSafeUrl(undefined), false);
 });
+
+// --- seed content fits the real database schemas ---
+// validateSync() runs Mongoose's own validation without a database, so a
+// seed entry with a bad enum, missing field or wrong type fails here
+// instead of half-way through seeding someone's Atlas cluster.
+
+const mongoose = require('mongoose');
+const Question = require('../models/Question');
+const CompanyPattern = require('../models/CompanyPattern');
+const seedQuestions = require('../seed/index');
+const seedPatterns = require('../seed/patterns');
+const { toQuestionDoc } = require('../seed/transform');
+
+test('every seed question passes the Question schema', () => {
+  const createdBy = new mongoose.Types.ObjectId();
+  for (const q of seedQuestions) {
+    const doc = new Question(toQuestionDoc(q, { createdBy }));
+    const err = doc.validateSync();
+    assert.equal(err, undefined, `${q.topic}: ${err && err.message}`);
+    assert.equal(doc.status, 'pending');
+    assert.equal(doc.verified, false);
+  }
+});
+
+test('seed transform drops the verification helpers', () => {
+  const coding = seedQuestions.find((q) => q.type === 'coding');
+  const doc = toQuestionDoc(coding, { createdBy: new mongoose.Types.ObjectId(), approve: true });
+  assert.equal(doc.status, 'approved');
+  for (const k of ['solve', 'brute', 'randomInput', 'check', 'run', 'tests']) assert.equal(doc[k], undefined);
+  assert.ok(doc.testCases.length >= 3);
+});
+
+test('every company pattern passes the CompanyPattern schema', () => {
+  for (const p of seedPatterns) {
+    const err = new CompanyPattern(p).validateSync();
+    assert.equal(err, undefined, `${p.slug}: ${err && err.message}`);
+  }
+});

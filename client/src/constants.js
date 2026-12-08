@@ -15,6 +15,9 @@ export const MODULES = {
   },
 }
 
+// Companies with a researched test pattern (see the Companies page).
+export const COMPANIES = ['TCS', 'Infosys', 'Accenture', 'Wipro', 'Cognizant', 'Capgemini', 'Amazon']
+
 export const TIERS = {
   A: { name: 'Tier A', detail: 'Mass recruiters like TCS, Infosys, Wipro' },
   B: { name: 'Tier B', detail: 'Mid-tier product and IT companies' },

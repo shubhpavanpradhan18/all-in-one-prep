@@ -8,6 +8,7 @@ import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import ModulePage from './pages/ModulePage'
 import ResumeCheck from './pages/ResumeCheck'
+import Companies from './pages/Companies'
 import Contribute from './pages/Contribute'
 import Review from './pages/Review'
 
@@ -38,6 +39,7 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/practice/:module" element={<ModulePage />} />
+            <Route path="/companies" element={<Companies />} />
             <Route path="/resume" element={<ResumeCheck />} />
             <Route path="/contribute" element={
               <ProtectedRoute roles={['contributor', 'admin']}><Contribute /></ProtectedRoute>

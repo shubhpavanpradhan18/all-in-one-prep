@@ -4,6 +4,64 @@ import { TIERS } from '../constants'
 
 const LETTERS = 'ABCDEFGH'
 
+// Pseudocode questions are a prompt line, a blank line, then code. The code
+// part goes in a monospace block so indentation and operators read the way
+// they do in the real test.
+// Coding problems are stored as blank-line-separated blocks: a title, the
+// statement, then "Input format:", "Output format:", "Constraints:" and
+// "Example" blocks. Give each its proper heading, and put examples in a
+// monospace block so spacing in the input is exact.
+const PROBLEM_LABELS = ['Input format:', 'Output format:', 'Constraints:']
+
+function ProblemText({ id, number, text }) {
+  const [title, ...blocks] = text.split('\n\n')
+  return (
+    <div className="q-text problem" id={id}>
+      <h3 className="problem-title">
+        <span className="visually-hidden">Question {number}: </span>{title}
+      </h3>
+      {blocks.map((block, i) => {
+        const label = PROBLEM_LABELS.find((l) => block.startsWith(l))
+        if (label) {
+          return (
+            <div key={i} className="problem-part">
+              <div className="problem-label">{label.slice(0, -1)}</div>
+              <div>{block.slice(label.length).trim()}</div>
+            </div>
+          )
+        }
+        if (block.startsWith('Example')) {
+          const [heading, ...rest] = block.split('\n')
+          return (
+            <div key={i} className="problem-part">
+              <div className="problem-label">{heading}</div>
+              <pre className="code-block">{rest.join('\n')}</pre>
+            </div>
+          )
+        }
+        return <p key={i}>{block}</p>
+      })}
+    </div>
+  )
+}
+
+function QuestionText({ id, number, question }) {
+  const text = question.questionText
+  if (question.type === 'coding') return <ProblemText id={id} number={number} text={text} />
+  const split = question.topic === 'Pseudocode' ? text.indexOf('\n\n') : -1
+  return (
+    <div className="q-text" id={id}>
+      <span className="visually-hidden">Question {number}: </span>
+      {split === -1 ? text : (
+        <>
+          {text.slice(0, split)}
+          <pre className="code-block">{text.slice(split + 2)}</pre>
+        </>
+      )}
+    </div>
+  )
+}
+
 // One question on the sheet. MCQs are answered by filling a bubble; the
 // server grades it and only then sends back the correct answer and
 // explanation. Coding questions are logged as attempted until automatic
@@ -62,18 +120,22 @@ export default function QuestionItem({ number, question }) {
           <span className="tag" title={TIERS[question.companyTier]?.detail}>
             {TIERS[question.companyTier]?.name}
           </span>
-          {question.companyTags?.map((c) => <span className="tag" key={c}>{c}</span>)}
-          {question.verified && (
-            <span className="tag tag-verified" title="Confirmed from a real interview or a senior">
-              Asked in a real interview
+          {question.verified ? (
+            <span className="tag tag-verified" title="Confirmed by a senior or from a real interview report">
+              Asked in a real interview{question.companyTags?.length ? `: ${question.companyTags.join(', ')}` : ''}
+            </span>
+          ) : question.companyTags?.length > 0 && (
+            // Unverified questions only claim to match a company's test
+            // pattern, never that the company asked this exact question.
+            <span className="tag" title={`Matches the test pattern of: ${question.companyTags.join(', ')}`}>
+              {question.companyTags.length <= 2
+                ? `Fits ${question.companyTags.join(' and ')} pattern`
+                : `Fits ${question.companyTags.length} companies' patterns`}
             </span>
           )}
         </div>
 
-        <div className="q-text" id={`q-${question._id}`}>
-          <span className="visually-hidden">Question {number}: </span>
-          {question.questionText}
-        </div>
+        <QuestionText id={`q-${question._id}`} number={number} question={question} />
 
         {question.type === 'mcq' ? (
           <ul className="options" aria-label="Answer options">

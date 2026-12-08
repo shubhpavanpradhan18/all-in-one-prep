@@ -24,6 +24,7 @@ export default function Navbar() {
           {Object.entries(MODULES).map(([key, m]) => (
             <NavLink key={key} to={`/practice/${key}`}>{m.name}</NavLink>
           ))}
+          <NavLink to="/companies">Companies</NavLink>
           <NavLink to="/resume">Resume check</NavLink>
           {canContribute && <NavLink to="/contribute">Contribute</NavLink>}
           {user.role === 'admin' && <NavLink to="/review">Review</NavLink>}

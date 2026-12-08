@@ -21,11 +21,12 @@ function pick(obj, keys) {
 // browser's network tab before trying.
 async function listQuestions(req, res) {
   try {
-    const { module, companyTier, topic } = req.query;
+    const { module, companyTier, topic, company } = req.query;
     const filter = { status: 'approved' };
     if (module) filter.module = module;
     if (companyTier) filter.companyTier = companyTier;
     if (topic) filter.topic = topic;
+    if (company) filter.companyTags = company;
 
     const questions = await Question.find(filter)
       .select('-correctAnswer -explanation -testCases')
