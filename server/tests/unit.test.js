@@ -157,3 +157,22 @@ test('every company pattern passes the CompanyPattern schema', () => {
     assert.equal(err, undefined, `${p.slug}: ${err && err.message}`);
   }
 });
+
+// --- daily activity and streaks ---
+const { computeStreaks, dayKey, shiftDay } = require('../utils/activity');
+
+test('dayKey: uses the college time zone, not UTC', () => {
+  // 20:00 UTC on 9 Dec is 01:30 on 10 Dec in India.
+  assert.equal(dayKey(new Date('2026-12-09T20:00:00Z'), 'Asia/Kolkata'), '2026-12-10');
+  assert.equal(shiftDay('2026-03-01', -1), '2026-02-28');
+  assert.equal(shiftDay('2026-12-31', 1), '2027-01-01');
+});
+
+test('computeStreaks: counts back from today, or yesterday if today is empty', () => {
+  const days = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-06', '2026-12-07', '2026-12-08'];
+  assert.deepEqual(computeStreaks(days, '2026-12-08'), { current: 3, best: 3 });
+  assert.deepEqual(computeStreaks(days, '2026-12-09'), { current: 3, best: 3 }); // not broken yet
+  assert.deepEqual(computeStreaks(days, '2026-12-10'), { current: 0, best: 3 }); // missed a full day
+  assert.deepEqual(computeStreaks([], '2026-12-10'), { current: 0, best: 0 });
+  assert.deepEqual(computeStreaks(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'], '2027-01-01'), { current: 5, best: 5 });
+});

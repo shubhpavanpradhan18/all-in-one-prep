@@ -68,7 +68,7 @@ function QuestionText({ id, number, question }) {
 // server grades it and only then sends back the correct answer and
 // explanation. Coding problems get the code runner, which runs the code
 // against the examples and hidden tests (see CodeRunner).
-export default function QuestionItem({ number, question }) {
+export default function QuestionItem({ number, question, onResult }) {
   const [chosen, setChosen] = useState(null)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -88,6 +88,7 @@ export default function QuestionItem({ number, question }) {
         timeTakenSec: Math.round((Date.now() - shownAt.current) / 1000),
       })
       setResult(data)
+      onResult?.(data.isCorrect)
     } catch (err) {
       setError(errorMessage(err, 'Could not save your answer.'))
       setChosen(null)
@@ -156,7 +157,7 @@ export default function QuestionItem({ number, question }) {
             ))}
           </ul>
         ) : (
-          <CodeRunner question={question} />
+          <CodeRunner question={question} onResult={onResult} />
         )}
 
         {error && <div className="alert" role="alert" style={{ marginTop: '0.75rem' }}>{error}</div>}

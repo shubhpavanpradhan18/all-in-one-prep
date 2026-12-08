@@ -131,7 +131,7 @@ function SubmitResult({ data, question }) {
   )
 }
 
-export default function CodeRunner({ question }) {
+export default function CodeRunner({ question, onResult }) {
   const [info, setInfo] = useState(null)
   const [language, setLanguage] = useState(savedLanguage)
   // Keep one draft per language so switching back never loses work.
@@ -173,6 +173,7 @@ export default function CodeRunner({ question }) {
           language, code, timeTakenSec: Math.round((Date.now() - shownAt.current) / 1000),
         })
         setSubmitData(data)
+        onResult?.(data.verdict === 'Accepted')
       }
     } catch (err) {
       setError(errorMessage(err, 'Could not reach the code runner.'))

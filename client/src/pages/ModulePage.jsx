@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { COMPANIES, MODULES, TIERS } from '../constants'
 import QuestionItem from '../components/QuestionItem'
@@ -29,6 +29,10 @@ export default function ModulePage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [setTotals, setSetTotals] = useState({ core: null, drills: null })
+  // Answers given on this page since it opened: true = right, false = wrong.
+  const [session, setSession] = useState([])
+  const [showFilters, setShowFilters] = useState(false)
+  const activeFilters = [tier, topic, company, fresh].filter(Boolean).length
 
   const info = MODULES[module]
 
@@ -97,6 +101,9 @@ export default function ModulePage() {
     }
   }
 
+  // A new module starts a new session.
+  useEffect(() => { setSession([]) }, [module])
+
   if (!info) return <Navigate to="/" replace />
 
   function setFilter(key, value) {
@@ -109,6 +116,9 @@ export default function ModulePage() {
 
   return (
     <main className="page">
+      <nav className="module-switch" aria-label="Modules">
+        {Object.entries(MODULES).map(([key, m]) => <NavLink key={key} to={`/practice/${key}`}>{m.name}</NavLink>)}
+      </nav>
       <div className="page-head">
         <h1>{info.name}</h1>
         <p>{info.blurb} Pick a tier to match the companies you're preparing for.</p>
@@ -132,7 +142,11 @@ export default function ModulePage() {
         </>
       )}
 
-      <div className="filters">
+      <button type="button" className="filters-toggle" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters((v) => !v)}>
+        Filters{activeFilters ? <span className="count">{activeFilters}</span> : null}
+        <span aria-hidden="true">{showFilters ? '▴' : '▾'}</span>
+      </button>
+      <div className={`filters${showFilters ? ' open' : ''}`} id="filters">
         <div>
           <div className="small" style={{ fontWeight: 700, marginBottom: '0.3rem' }}>Company tier</div>
           <div className="tier-tabs" role="group" aria-label="Company tier">
@@ -175,8 +189,18 @@ export default function ModulePage() {
       <div className="two-col">
         <div>
           {error && <div className="alert" role="alert">{error}</div>}
+          {session.length > 0 && (
+            <div className="session-strip" role="status">
+              <span><b>{session.filter(Boolean).length}</b> of {session.length} right this session</span>
+              <ol aria-hidden="true">
+                {session.slice(-24).map((ok, i) => <li key={i} className={ok ? 'ok' : 'no'} />)}
+              </ol>
+            </div>
+          )}
           {loading ? (
-            <p className="muted">Loading questions…</p>
+            <div className="skeleton-list" aria-label="Loading questions">
+              {[0, 1, 2].map((i) => <div key={i} className="skeleton-card"><span /><span /><span /></div>)}
+            </div>
           ) : questions.length === 0 ? (
             <div className="empty">
               {fresh ? (
@@ -192,7 +216,9 @@ export default function ModulePage() {
                 Showing {questions.length} of {total} question{total === 1 ? '' : 's'}
               </p>
               <div className="qsheet">
-                {questions.map((q, i) => <QuestionItem key={q._id} number={i + 1} question={q} />)}
+                {questions.map((q, i) => (
+                  <QuestionItem key={q._id} number={i + 1} question={q} onResult={(ok) => setSession((s) => [...s, ok])} />
+                ))}
               </div>
               {page < pages && (
                 <div className="load-more">

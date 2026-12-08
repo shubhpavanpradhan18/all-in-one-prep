@@ -57,4 +57,29 @@ async function getWeakTopics(userId, { minAttempts = 3, threshold = 60, limit = 
   ]);
 }
 
-module.exports = { getProgress, getWeakTopics };
+// Every topic the student has tried, with accuracy, for the dashboard's
+// topic map. Sorted by module, then by how much practice the topic has had.
+async function getTopicStats(userId) {
+  return Attempt.aggregate([
+    { $match: { userId: new mongoose.Types.ObjectId(userId), topic: { $ne: null } } },
+    {
+      $group: {
+        _id: { module: '$module', topic: '$topic' },
+        total: { $sum: 1 },
+        correct: { $sum: { $cond: ['$isCorrect', 1, 0] } },
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        module: '$_id.module',
+        topic: '$_id.topic',
+        total: 1,
+        accuracyPct: { $round: [{ $multiply: [{ $divide: ['$correct', '$total'] }, 100] }, 1] },
+      },
+    },
+    { $sort: { module: 1, total: -1 } },
+  ]);
+}
+
+module.exports = { getProgress, getWeakTopics, getTopicStats };

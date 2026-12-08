@@ -1,7 +1,8 @@
 const Attempt = require('../models/Attempt');
 const Question = require('../models/Question');
 const { isAnswerCorrect } = require('../utils/grading');
-const { getProgress, getWeakTopics } = require('../utils/progress');
+const { getProgress, getWeakTopics, getTopicStats } = require('../utils/progress');
+const { getActivity } = require('../utils/activity');
 
 // Records one attempt. We look up the question server-side to grade it and
 // to fill in `module`, `topic` and `isCorrect` ourselves. Never trust the
@@ -57,4 +58,20 @@ async function getMyWeakTopics(req, res) {
   }
 }
 
-module.exports = { recordAttempt, getMyProgress, getMyWeakTopics };
+async function getMyActivity(req, res) {
+  try {
+    res.json(await getActivity(req.user.id));
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to load your activity', error: err.message });
+  }
+}
+
+async function getMyTopics(req, res) {
+  try {
+    res.json(await getTopicStats(req.user.id));
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to load your topics', error: err.message });
+  }
+}
+
+module.exports = { recordAttempt, getMyProgress, getMyWeakTopics, getMyActivity, getMyTopics };
