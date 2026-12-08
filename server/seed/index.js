@@ -9,6 +9,7 @@ const handWritten = [
   ...require('./questions/dsaBatch1'),
   ...require('./questions/dsaBatch2'),
   ...require('./questions/dsaBatch3'),
+  ...require('./questions/dsaBatch4'),
 ];
 const handTexts = new Set(handWritten.map((q) => q.questionText));
 const generated = require('./generators').questions.filter((q) => !handTexts.has(q.questionText));

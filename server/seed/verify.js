@@ -50,7 +50,9 @@ for (const q of questions) {
       let got;
       try { got = q.solve(t.input); } catch (e) { got = `threw ${e.message}`; }
       if (clean(got) !== clean(t.expectedOutput)) fail(q, `reference solution gave "${got}" for input ${JSON.stringify(t.input)}, expected "${t.expectedOutput}"`);
-      if (q.brute) {
+      // bruteOnTests: false marks a brute force that only works on small inputs;
+      // it still runs on every random input below.
+      if (q.brute && q.bruteOnTests !== false) {
         const b = q.brute(t.input);
         if (clean(b) !== clean(t.expectedOutput)) fail(q, `brute force gave "${b}" for input ${JSON.stringify(t.input)}, expected "${t.expectedOutput}"`);
       }
