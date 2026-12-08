@@ -6,8 +6,8 @@ function isAnswerCorrect(question, answerGiven) {
   if (question.type === 'mcq') {
     return answerGiven === question.correctAnswer;
   }
-  // Coding questions: real grading needs Judge0 (Phase 2). For now any
-  // attempt on a coding question is logged but not auto-marked correct.
+  // Coding questions are graded by running the code (codeController), never
+  // through this path.
   return false;
 }
 

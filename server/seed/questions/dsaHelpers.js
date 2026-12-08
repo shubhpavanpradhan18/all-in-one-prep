@@ -32,6 +32,7 @@ function problem({ title, statement, inputFormat, outputFormat, constraints, exa
       ...examples,
     ].join('\n\n'),
     testCases: rest.tests,
+    sampleCount: examples.length,
   };
 }
 

@@ -452,6 +452,56 @@ textarea { resize: vertical; }
   margin-bottom: 0.75rem;
 }
 
+/* ---------- Code runner ---------- */
+
+.runner { margin-top: 0.25rem; }
+.runner-bar { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+.runner-bar label { font-weight: 700; font-size: var(--t-sm); }
+.runner-bar select { width: auto; padding: 0.3rem 0.5rem; }
+.runner .code-area { width: 100%; min-height: 260px; margin-bottom: 0.25rem; tab-size: 4; line-height: 1.5; white-space: pre; overflow-x: auto; }
+.runner .stdin-area { min-height: 90px; margin: 0.4rem 0 0.5rem; }
+.runner .hint { font-size: var(--t-sm); color: var(--ink-soft); margin: 0 0 0.6rem; }
+.custom-toggle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: var(--t-sm); cursor: pointer; }
+.custom-toggle input { width: auto; margin: 0; }
+.runner-actions { display: flex; gap: 0.6rem; margin-top: 0.75rem; flex-wrap: wrap; }
+.alert-info { border-left-color: var(--sheet-blue); background: var(--sheet-blue-tint); margin-top: 0.75rem; }
+
+.run-results { margin-top: 0.9rem; border-top: 1px dashed var(--rule); padding-top: 0.75rem; }
+.run-heading { margin: 0 0 0.5rem; font-weight: 700; }
+.run-case + .run-case { margin-top: 0.6rem; }
+.run-verdict { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.35rem; font-weight: 700; }
+.run-verdict.good { color: var(--right); }
+.run-verdict.bad { color: var(--wrong); }
+.run-io-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.6rem; }
+.run-io-label { font-size: var(--t-sm); font-weight: 700; color: var(--ink-soft); margin-bottom: 0.2rem; }
+.run-io .code-block, .run-error { margin: 0; max-height: 220px; overflow: auto; }
+.run-error { color: var(--wrong); margin-bottom: 0.5rem; white-space: pre-wrap; }
+
+/* Test marks: a filled pencil mark for a pass, a struck-out bubble for a fail. */
+.marks { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0; margin: 0.65rem 0; }
+.mark { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--right); position: relative; flex: none; display: inline-block; }
+.mark-pass { background: var(--right); }
+.mark-fail { border-color: var(--wrong); background: var(--sheet); }
+.mark-fail::after {
+  content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px;
+  background: var(--wrong); transform: translateX(-50%) rotate(45deg);
+}
+/* The one animation: marks are "pencilled in" left to right when a result arrives. */
+.marks .mark { animation: mark-in 180ms ease-out both; }
+.marks .mark:nth-child(2) { animation-delay: 60ms; }
+.marks .mark:nth-child(3) { animation-delay: 120ms; }
+.marks .mark:nth-child(4) { animation-delay: 180ms; }
+.marks .mark:nth-child(5) { animation-delay: 240ms; }
+.marks .mark:nth-child(n+6) { animation-delay: 300ms; }
+@keyframes mark-in { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .marks .mark { animation: none; } }
+
+.submit-result.is-accepted { background: var(--right-tint); }
+.submit-result .hint { font-size: var(--t-sm); color: var(--ink-soft); }
+.approach { margin-top: 0.6rem; }
+.approach summary { cursor: pointer; font-weight: 700; color: var(--sheet-blue); }
+.approach p { margin-top: 0.4rem; }
+
 /* ---------- Side panels ---------- */
 
 .side-panel {

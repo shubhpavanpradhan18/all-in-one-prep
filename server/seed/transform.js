@@ -15,6 +15,7 @@ function toQuestionDoc(q, { createdBy, approve = false }) {
     explanation: q.explanation,
     codeTemplate: q.codeTemplate,
     testCases: q.type === 'coding' ? q.testCases : undefined,
+    sampleCount: q.type === 'coding' ? q.sampleCount || 1 : undefined,
     templateId: q.templateId,
     // Hand-written by AI or produced by a generator template to match
     // researched test patterns, then machine-checked. Not marked as asked in

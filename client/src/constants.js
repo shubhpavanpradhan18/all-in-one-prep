@@ -27,3 +27,47 @@ export const TIERS = {
 
 // DSA topics that have pattern drills (see server/seed/generators/dsaDrills.js).
 export const DRILL_TOPICS = ['Arrays', 'Sliding Window', 'Hashing', 'Stack', 'Binary Search', 'Intervals', 'Graphs', 'Dynamic Programming']
+
+// Starter code for the code runner. Each one reads all of standard input,
+// which is how every problem gives its data. Java must use class Main.
+export const STARTER_CODE = {
+  python: `import sys
+
+def main():
+    data = sys.stdin.read().split('\\n')
+    # Your code here. Print only the answer.
+
+main()
+`,
+  cpp: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    // Your code here. Print only the answer.
+    return 0;
+}
+`,
+  java: `import java.util.*;
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+        // Your code here. Print only the answer.
+    }
+}
+`,
+  c: `#include <stdio.h>
+
+int main(void) {
+    // Your code here. Print only the answer.
+    return 0;
+}
+`,
+  javascript: `const lines = require('fs').readFileSync(0, 'utf8').trim().split('\\n');
+
+// Your code here. Print only the answer.
+`,
+}

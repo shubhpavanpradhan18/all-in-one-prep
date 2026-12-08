@@ -29,13 +29,15 @@ const questionSchema = new mongoose.Schema({
   correctAnswer: { type: String },
   explanation: { type: String },
 
-  // Coding (DSA)-only fields — unused in Phase 1 UI but defined now so the
-  // Judge0 integration in Phase 2 doesn't need a schema migration.
+  // Coding (DSA)-only fields. testCases never leave the server except the
+  // first `sampleCount`, which are the examples already shown in the
+  // problem text; the rest are hidden tests for the code runner.
   codeTemplate: { type: String },
   testCases: [{
     input: String,
     expectedOutput: String,
   }],
+  sampleCount: { type: Number, default: 1 },
 
   // Crowdsourcing + quality-control fields
   status: { type: String, enum: ['approved', 'pending', 'rejected'], default: 'pending' },

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { DRILL_TOPICS, TIERS } from '../constants'
+import CodeRunner from './CodeRunner'
 
 const LETTERS = 'ABCDEFGH'
 
@@ -65,12 +66,11 @@ function QuestionText({ id, number, question }) {
 
 // One question on the sheet. MCQs are answered by filling a bubble; the
 // server grades it and only then sends back the correct answer and
-// explanation. Coding questions are logged as attempted until automatic
-// code checking arrives in Phase 2.
+// explanation. Coding problems get the code runner, which runs the code
+// against the examples and hidden tests (see CodeRunner).
 export default function QuestionItem({ number, question }) {
   const [chosen, setChosen] = useState(null)
   const [result, setResult] = useState(null)
-  const [code, setCode] = useState(question.codeTemplate || '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const shownAt = useRef(0)
@@ -156,37 +156,16 @@ export default function QuestionItem({ number, question }) {
             ))}
           </ul>
         ) : (
-          <div>
-            <label className="visually-hidden" htmlFor={`code-${question._id}`}>Your code</label>
-            <textarea
-              id={`code-${question._id}`}
-              className="code-area"
-              spellCheck={false}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              disabled={!!result}
-            />
-            {!result && (
-              <button className="btn" onClick={() => submit(code)} disabled={busy || !code.trim()}>
-                {busy ? 'Saving…' : 'Submit my solution'}
-              </button>
-            )}
-          </div>
+          <CodeRunner question={question} />
         )}
 
         {error && <div className="alert" role="alert" style={{ marginTop: '0.75rem' }}>{error}</div>}
 
         {result && (
           <div className="result" role="status">
-            {question.type === 'mcq' ? (
-              <strong className={result.isCorrect ? 'right' : 'wrong'}>
-                {result.isCorrect ? 'Correct.' : `Not quite. The answer is "${result.correctAnswer}".`}
-              </strong>
-            ) : (
-              <strong>
-                Saved. Code isn't checked automatically yet, so compare your approach with the explanation below.
-              </strong>
-            )}
+            <strong className={result.isCorrect ? 'right' : 'wrong'}>
+              {result.isCorrect ? 'Correct.' : `Not quite. The answer is "${result.correctAnswer}".`}
+            </strong>
             {result.explanation && <p>{result.explanation}</p>}
             {question.module === 'dsa' && !question.templateId && DRILL_TOPICS.includes(question.topic) && (
               <p>

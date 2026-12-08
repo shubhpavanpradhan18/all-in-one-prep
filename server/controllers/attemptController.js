@@ -13,6 +13,11 @@ async function recordAttempt(req, res) {
     if (!question) {
       return res.status(404).json({ message: 'Question not found' });
     }
+    if (question.type === 'coding') {
+      // Coding answers are only recorded by the code runner, after the code
+      // has actually been run against the tests.
+      return res.status(400).json({ message: 'Submit coding solutions with the Submit button so they can be tested.' });
+    }
 
     const attempt = await Attempt.create({
       userId: req.user.id,

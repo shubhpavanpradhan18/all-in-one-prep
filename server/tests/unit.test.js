@@ -25,7 +25,7 @@ test('isAnswerCorrect: wrong MCQ answer', () => {
   assert.equal(isAnswerCorrect(question, 'C'), false);
 });
 
-test('isAnswerCorrect: coding question always false (Judge0 not wired up yet)', () => {
+test('isAnswerCorrect: coding questions are never graded here (the code runner does it)', () => {
   const question = { type: 'coding', correctAnswer: undefined };
   assert.equal(isAnswerCorrect(question, 'any code here'), false);
 });
