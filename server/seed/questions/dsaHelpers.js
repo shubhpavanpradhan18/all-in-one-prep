@@ -35,9 +35,28 @@ function problem({ title, statement, inputFormat, outputFormat, constraints, exa
   };
 }
 
+// Small binary heap. less(a, b) is true when a should come out before b.
+class Heap {
+  constructor(less) { this.a = []; this.less = less; }
+  get size() { return this.a.length; }
+  peek() { return this.a[0]; }
+  push(x) {
+    const a = this.a; a.push(x); let i = a.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (!this.less(a[i], a[p])) break; [a[i], a[p]] = [a[p], a[i]]; i = p; }
+  }
+  pop() {
+    const a = this.a; const top = a[0]; const last = a.pop();
+    if (a.length) {
+      a[0] = last; let i = 0;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let s = i; if (l < a.length && this.less(a[l], a[s])) s = l; if (r < a.length && this.less(a[r], a[s])) s = r; if (s === i) break; [a[i], a[s]] = [a[s], a[i]]; i = s; }
+    }
+    return top;
+  }
+}
+
 // Company tags by tier, matching the researched patterns.
 const SERVICE = ['TCS', 'Wipro', 'Cognizant', 'Accenture', 'Capgemini'];
 const MID = ['TCS', 'Infosys', 'Accenture', 'Capgemini'];
 const PRODUCT = ['Amazon'];
 
-module.exports = { problem, lines, nums, rand, randArray, randWord, SERVICE, MID, PRODUCT };
+module.exports = { problem, lines, nums, rand, randArray, randWord, Heap, SERVICE, MID, PRODUCT };
