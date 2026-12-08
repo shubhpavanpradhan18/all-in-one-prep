@@ -6,7 +6,7 @@
 const { makeRng, hashSeed, buildOptions, near } = require('./lib');
 const aptitude = require('./aptitude');
 const pseudocode = require('./pseudocode');
-const drillFamilies = require('./dsaDrills');
+const drillFamilies = [...require('./dsaDrills'), ...require('./dsaDrills2')];
 const { problem } = require('../questions/dsaHelpers');
 
 const VARIANTS = { aptitude: 30, cs_fundamentals: 25, dsa: 30 };

@@ -26,7 +26,7 @@ export const TIERS = {
 }
 
 // DSA topics that have pattern drills (see server/seed/generators/dsaDrills.js).
-export const DRILL_TOPICS = ['Arrays', 'Sliding Window', 'Hashing', 'Stack', 'Binary Search', 'Intervals', 'Graphs', 'Dynamic Programming']
+export const DRILL_TOPICS = ['Arrays', 'Strings', 'Two Pointers', 'Sliding Window', 'Hashing', 'Stack', 'Binary Search', 'Intervals', 'Trees', 'Graphs', 'Greedy', 'Dynamic Programming']
 
 // Starter code for the code runner. Each one reads all of standard input,
 // which is how every problem gives its data. Java must use class Main.
