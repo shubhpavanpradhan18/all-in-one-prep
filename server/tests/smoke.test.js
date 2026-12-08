@@ -79,7 +79,8 @@ test('full Phase 1 flow: register, approve question, attempt, progress', async (
   const listBeforeApproval = await request(app)
     .get('/api/questions?module=cs_fundamentals')
     .set('Authorization', `Bearer ${studentToken}`);
-  assert.equal(listBeforeApproval.body.length, 0);
+  assert.equal(listBeforeApproval.body.total, 0);
+  assert.equal(listBeforeApproval.body.questions.length, 0);
 
   // 5. A student (not admin) must not be able to approve it
   const forbiddenReview = await request(app)
@@ -100,8 +101,8 @@ test('full Phase 1 flow: register, approve question, attempt, progress', async (
   const listAfterApproval = await request(app)
     .get('/api/questions?module=cs_fundamentals')
     .set('Authorization', `Bearer ${studentToken}`);
-  assert.equal(listAfterApproval.body.length, 1);
-  assert.equal(listAfterApproval.body[0].correctAnswer, undefined);
+  assert.equal(listAfterApproval.body.total, 1);
+  assert.equal(listAfterApproval.body.questions[0].correctAnswer, undefined);
 
   // 8. Student attempts it correctly
   const attemptRes = await request(app)
@@ -196,6 +197,71 @@ test('a contributor cannot self-approve or self-verify a submission', async () =
   assert.equal(res.body.status, 'pending');
   assert.equal(res.body.verified, false);
   assert.equal(res.body.source, 'crowdsourced');
+});
+
+test('practice lists are paged, can hide answered questions, and list topics', async () => {
+  const reg = await request(app).post('/api/auth/register').send({
+    name: 'Pager', email: 'pager@test.com', password: 'password123',
+  });
+  await User.findByIdAndUpdate(reg.body.user.id, { role: 'admin' });
+  const token = (await request(app).post('/api/auth/login').send({ email: 'pager@test.com', password: 'password123' })).body.token;
+  const Question = require('../models/Question');
+
+  // 25 approved generated questions straight into the database
+  await Question.insertMany(Array.from({ length: 25 }, (_, i) => ({
+    module: 'aptitude', topic: i < 15 ? 'Percentages' : 'Ages', type: 'mcq', companyTier: 'A',
+    questionText: `Paging question ${i}`, options: ['1', '2', '3', '4'], correctAnswer: '1',
+    source: 'ai-generated', status: 'approved', templateId: 'tmpl-x', createdBy: reg.body.user.id,
+  })));
+
+  const page1 = await request(app).get('/api/questions?module=aptitude&page=1').set('Authorization', `Bearer ${token}`);
+  const page2 = await request(app).get('/api/questions?module=aptitude&page=2').set('Authorization', `Bearer ${token}`);
+  const totalBefore = page1.body.total;
+  assert.equal(page1.body.questions.length, 20);
+  assert.equal(page1.body.pages, Math.ceil(totalBefore / 20));
+  const ids1 = new Set(page1.body.questions.map((q) => q._id));
+  assert.ok(page2.body.questions.every((q) => !ids1.has(q._id)), 'pages must not overlap');
+
+  // Answer one question, then fresh=1 should leave it out
+  const answered = page1.body.questions[0]._id;
+  await request(app).post('/api/attempts').set('Authorization', `Bearer ${token}`).send({ questionId: answered, answerGiven: '1' });
+  const fresh = await request(app).get('/api/questions?module=aptitude&fresh=1&limit=50').set('Authorization', `Bearer ${token}`);
+  assert.equal(fresh.body.total, totalBefore - 1);
+  assert.ok(fresh.body.questions.every((q) => q._id !== answered));
+
+  const topics = await request(app).get('/api/questions/topics?module=aptitude').set('Authorization', `Bearer ${token}`);
+  const byTopic = Object.fromEntries(topics.body.map((t) => [t.topic, t.count]));
+  assert.equal(byTopic.Ages, 10);
+  assert.ok(byTopic.Percentages >= 15);
+});
+
+test('an admin can review a whole generated template at once', async () => {
+  const reg = await request(app).post('/api/auth/register').send({
+    name: 'Tmpl Admin', email: 'tmpl@test.com', password: 'password123',
+  });
+  await User.findByIdAndUpdate(reg.body.user.id, { role: 'admin' });
+  const token = (await request(app).post('/api/auth/login').send({ email: 'tmpl@test.com', password: 'password123' })).body.token;
+  const Question = require('../models/Question');
+  await Question.insertMany(Array.from({ length: 6 }, (_, i) => ({
+    module: 'cs_fundamentals', topic: 'Pseudocode', type: 'mcq', companyTier: 'A',
+    questionText: `Template question ${i}`, options: ['1', '2', '3', '4'], correctAnswer: '2',
+    explanation: 'because', source: 'ai-generated', status: 'pending', templateId: 'pc-demo', createdBy: reg.body.user.id,
+  })));
+
+  const groups = await request(app).get('/api/questions/pending-templates').set('Authorization', `Bearer ${token}`);
+  const g = groups.body.find((x) => x.templateId === 'pc-demo');
+  assert.equal(g.count, 6);
+  assert.equal(g.samples.length, 3);
+  assert.equal(g.samples[0].correctAnswer, '2');
+
+  // Generated questions don't clutter the one-by-one queue
+  const single = await request(app).get('/api/questions/pending').set('Authorization', `Bearer ${token}`);
+  assert.ok(single.body.every((q) => !q.templateId));
+
+  const approve = await request(app).patch('/api/questions/templates/pc-demo/review')
+    .set('Authorization', `Bearer ${token}`).send({ decision: 'approved' });
+  assert.equal(approve.body.updated, 6);
+  assert.equal(await Question.countDocuments({ templateId: 'pc-demo', status: 'approved' }), 6);
 });
 
 test('rejects requests with no token', async () => {

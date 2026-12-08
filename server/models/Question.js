@@ -45,11 +45,22 @@ const questionSchema = new mongoose.Schema({
   lastConfirmedDate: { type: Date },
 
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+
+  // Set for generated questions: which template produced this variant.
+  // Lets an admin review a template once (with samples) instead of every
+  // variant, and lets practice mix templates instead of repeating one.
+  templateId: { type: String, index: true },
+
+  // Random sort key fixed at creation. Practice lists sort by it, so
+  // questions from different templates and topics come out interleaved
+  // rather than 30 variants of the same template in a row.
+  mixKey: { type: Number, default: () => Math.random() },
 }, { timestamps: true });
 
 // Every list/filter view in the app queries by these three together
 // (module + companyTier + status='approved'), so a compound index here
 // keeps that fast as the bank grows instead of scanning the whole collection.
 questionSchema.index({ module: 1, companyTier: 1, status: 1 });
+questionSchema.index({ status: 1, module: 1, mixKey: 1 });
 
 module.exports = mongoose.model('Question', questionSchema);

@@ -1,6 +1,13 @@
-// Collects all seed questions in one place for verify.js and run.js.
-module.exports = [
+// Collects all seed questions: hand-written ones plus generated variants.
+// A generated variant that happens to match a hand-written question's text
+// is dropped, so students never see the same question twice.
+
+const handWritten = [
   ...require('./questions/aptitude'),
   ...require('./questions/csFundamentals'),
   ...require('./questions/dsa'),
 ];
+const handTexts = new Set(handWritten.map((q) => q.questionText));
+const generated = require('./generators').questions.filter((q) => !handTexts.has(q.questionText));
+
+module.exports = [...handWritten, ...generated];

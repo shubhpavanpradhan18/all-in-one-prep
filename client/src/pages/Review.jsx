@@ -11,15 +11,18 @@ const VERIFY_SOURCES = {
 export default function Review() {
   const [tab, setTab] = useState('questions')
   const [questions, setQuestions] = useState([])
+  const [templates, setTemplates] = useState([])
   const [videos, setVideos] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([api.get('/questions/pending'), api.get('/resources/pending')])
-      .then(([q, v]) => {
+    Promise.all([api.get('/questions/pending'), api.get('/questions/pending-templates'), api.get('/resources/pending')])
+      .then(([q, t, v]) => {
         setQuestions(q.data)
+        setTemplates(t.data)
         setVideos(v.data)
+        if (q.data.length === 0 && t.data.length > 0) setTab('templates')
       })
       .catch((err) => setError(errorMessage(err, 'Could not load submissions.')))
       .finally(() => setLoading(false))
@@ -37,6 +40,9 @@ export default function Review() {
         <button role="tab" aria-selected={tab === 'questions'} onClick={() => setTab('questions')}>
           Questions ({questions.length})
         </button>
+        <button role="tab" aria-selected={tab === 'templates'} onClick={() => setTab('templates')}>
+          Generated ({templates.reduce((n, t) => n + t.count, 0)})
+        </button>
         <button role="tab" aria-selected={tab === 'videos'} onClick={() => setTab('videos')}>
           Videos ({videos.length})
         </button>
@@ -44,6 +50,22 @@ export default function Review() {
 
       {loading ? (
         <p className="muted">Loading…</p>
+      ) : tab === 'templates' ? (
+        templates.length === 0
+          ? <div className="empty"><p>No generated questions waiting. Run the seed script to add them.</p></div>
+          : (
+            <>
+              <p className="muted small">
+                Each template produces many variants of one question type, and every variant's answer has already been
+                recomputed and checked in code. Read the samples: if the wording, difficulty and explanation are right for
+                students, approve the whole template.
+              </p>
+              {templates.map((t) => (
+                <TemplateReview key={t.templateId} t={t}
+                  onDone={() => setTemplates((list) => list.filter((x) => x.templateId !== t.templateId))} />
+              ))}
+            </>
+          )
       ) : tab === 'questions' ? (
         questions.length === 0
           ? <div className="empty"><p>No questions waiting. New submissions appear here.</p></div>
@@ -122,6 +144,46 @@ function QuestionReview({ q, onDone }) {
             {Object.entries(VERIFY_SOURCES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
         )}
+      </div>
+    </article>
+  )
+}
+
+function TemplateReview({ t, onDone }) {
+  const { busy, error, decide } = useDecision(`/questions/templates/${encodeURIComponent(t.templateId)}/review`, onDone)
+  return (
+    <article className="review-item">
+      <div className="q-meta">
+        <span className="tag">{MODULES[t.module]?.name}</span>
+        <span className="tag">{t.topic}</span>
+        <span className="tag">{TIERS[t.companyTier]?.name}</span>
+        <span className="tag">{t.count} variants</span>
+      </div>
+      <h3 style={{ marginBottom: '0.75rem' }}>Template: {t.templateId}</h3>
+      <ol className="template-samples">
+        {t.samples.map((s, i) => (
+          <li key={i}>
+            <div className="q-text" style={{ fontSize: 'var(--t-base)', marginBottom: '0.4rem' }}>{s.questionText}</div>
+            <div className="small">
+              Options: {s.options.map((o, j) => (
+                <span key={j}>
+                  <span className={o === s.correctAnswer ? 'sample-answer' : undefined}>{o}</span>
+                  {j < s.options.length - 1 ? '  /  ' : ''}
+                </span>
+              ))}
+            </div>
+            <div className="small muted">{s.explanation}</div>
+          </li>
+        ))}
+      </ol>
+      {error && <div className="alert" role="alert">{error}</div>}
+      <div className="review-actions">
+        <button className="btn btn-good" disabled={busy} onClick={() => decide({ decision: 'approved' })}>
+          Approve all {t.count}
+        </button>
+        <button className="btn btn-bad" disabled={busy} onClick={() => decide({ decision: 'rejected' })}>
+          Reject all {t.count}
+        </button>
       </div>
     </article>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { COMPANIES, MODULES, TIERS } from '../constants'
@@ -6,41 +6,82 @@ import QuestionItem from '../components/QuestionItem'
 import VideoPanel from '../components/VideoPanel'
 
 // One page serves Aptitude, DSA and CS Fundamentals; the module comes from
-// the URL (/practice/dsa). Tier and topic live in the URL too, so a
-// filtered view can be bookmarked or shared with a friend.
+// the URL (/practice/dsa). Filters live in the URL too, so a filtered view
+// can be bookmarked or shared. Questions load 20 at a time in a fixed
+// shuffled order, so topics and question types come out mixed.
 export default function ModulePage() {
   const { module } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const tier = searchParams.get('tier') || ''
   const topic = searchParams.get('topic') || ''
   const company = searchParams.get('company') || ''
+  const fresh = searchParams.get('fresh') === '1'
 
   const [questions, setQuestions] = useState([])
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [pages, setPages] = useState(1)
+  const [topics, setTopics] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
 
   const info = MODULES[module]
 
+  function params(extra = {}) {
+    const p = { module, ...extra }
+    if (tier) p.companyTier = tier
+    if (company) p.company = company
+    return p
+  }
+
+  // First page whenever the filters change.
   useEffect(() => {
     if (!info) return
     setLoading(true)
     setError('')
-    const params = { module }
-    if (tier) params.companyTier = tier
-    if (company) params.company = company
-    api.get('/questions', { params })
-      .then((res) => setQuestions(res.data))
+    const p = params({ page: 1 })
+    if (topic) p.topic = topic
+    if (fresh) p.fresh = '1'
+    api.get('/questions', { params: p })
+      .then(({ data }) => {
+        setQuestions(data.questions)
+        setTotal(data.total)
+        setPages(data.pages)
+        setPage(1)
+      })
       .catch((err) => setError(errorMessage(err, 'Could not load questions.')))
       .finally(() => setLoading(false))
-  }, [module, tier, company, info])
+  }, [module, tier, topic, company, fresh, info]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Topics come from the questions themselves, so the list never offers a
-  // topic that has nothing in it.
-  const topics = useMemo(
-    () => [...new Set(questions.map((q) => q.topic))].sort(),
-    [questions],
-  )
-  const visible = topic ? questions.filter((q) => q.topic === topic) : questions
+  // Topic list with counts, independent of paging.
+  useEffect(() => {
+    if (!info) return
+    api.get('/questions/topics', { params: params() })
+      .then(({ data }) => setTopics(data))
+      .catch(() => setTopics([]))
+  }, [module, tier, company, info]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const p = params({ page: page + 1 })
+      if (topic) p.topic = topic
+      if (fresh) p.fresh = '1'
+      const { data } = await api.get('/questions', { params: p })
+      // Skip any duplicates if the list shifted between requests.
+      setQuestions((prev) => {
+        const seen = new Set(prev.map((q) => q._id))
+        return [...prev, ...data.questions.filter((q) => !seen.has(q._id))]
+      })
+      setPage(data.page)
+      setPages(data.pages)
+    } catch (err) {
+      setError(errorMessage(err, 'Could not load more questions.'))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   if (!info) return <Navigate to="/" replace />
 
@@ -48,7 +89,7 @@ export default function ModulePage() {
     const next = new URLSearchParams(searchParams)
     if (value) next.set(key, value)
     else next.delete(key)
-    if (key === 'tier') next.delete('topic')
+    if (key === 'tier' || key === 'company') next.delete('topic')
     setSearchParams(next)
   }
 
@@ -76,8 +117,8 @@ export default function ModulePage() {
           <label htmlFor="topic">Topic</label>
           <select id="topic" value={topic} onChange={(e) => setFilter('topic', e.target.value)}>
             <option value="">All topics</option>
-            {topics.map((t) => <option key={t} value={t}>{t}</option>)}
-            {topic && !topics.includes(topic) && <option value={topic}>{topic}</option>}
+            {topics.map((t) => <option key={t.topic} value={t.topic}>{t.topic} ({t.count})</option>)}
+            {topic && !topics.some((t) => t.topic === topic) && <option value={topic}>{topic}</option>}
           </select>
         </div>
         <div className="field">
@@ -87,6 +128,10 @@ export default function ModulePage() {
             {COMPANIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
+        <label className="check-field">
+          <input type="checkbox" checked={fresh} onChange={(e) => setFilter('fresh', e.target.checked ? '1' : '')} />
+          Only questions I haven't tried
+        </label>
       </div>
       {tier && <p className="small muted" style={{ marginTop: '-0.75rem' }}>{TIERS[tier].detail}.</p>}
       {company && (
@@ -100,15 +145,31 @@ export default function ModulePage() {
           {error && <div className="alert" role="alert">{error}</div>}
           {loading ? (
             <p className="muted">Loading questions…</p>
-          ) : visible.length === 0 ? (
+          ) : questions.length === 0 ? (
             <div className="empty">
-              <p>No questions here yet{tier ? ` for ${TIERS[tier].name}` : ''}{topic ? ` in ${topic}` : ''}{company ? ` matching ${company}` : ''}.</p>
+              {fresh ? (
+                <p>You've tried every question that matches these filters. Untick "Only questions I haven't tried" to revise them.</p>
+              ) : (
+                <p>No questions here yet{tier ? ` for ${TIERS[tier].name}` : ''}{topic ? ` in ${topic}` : ''}{company ? ` matching ${company}` : ''}{fresh ? ' that you haven\'t tried' : ''}.</p>
+              )}
               <p className="small">Try another tier or topic, or ask Prep for a practice question.</p>
             </div>
           ) : (
-            <div className="qsheet">
-              {visible.map((q, i) => <QuestionItem key={q._id} number={i + 1} question={q} />)}
-            </div>
+            <>
+              <p className="small muted" aria-live="polite">
+                Showing {questions.length} of {total} question{total === 1 ? '' : 's'}
+              </p>
+              <div className="qsheet">
+                {questions.map((q, i) => <QuestionItem key={q._id} number={i + 1} question={q} />)}
+              </div>
+              {page < pages && (
+                <div className="load-more">
+                  <button className="btn btn-ghost" onClick={loadMore} disabled={loadingMore}>
+                    {loadingMore ? 'Loading…' : `Load ${Math.min(20, total - questions.length)} more`}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
         <VideoPanel module={module} companyTier={tier} topic={topic} />

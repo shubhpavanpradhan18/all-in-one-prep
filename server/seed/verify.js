@@ -87,6 +87,14 @@ console.log(`MCQs: ${stats.mcq} (${stats.computed} answers recomputed in code, $
 console.log(`Coding: ${stats.coding} problems, ${stats.tests} tests passed by the reference solution, ${stats.randomChecks} random cross-checks`);
 console.log(`Company patterns: ${patterns.length}`);
 
+// Templates that couldn't produce their full set of distinct variants.
+const { templates, VARIANTS } = require('./generators');
+const perTemplate = {};
+for (const q of questions) if (q.templateId) perTemplate[q.templateId] = (perTemplate[q.templateId] || 0) + 1;
+console.log(`Generator templates: ${templates.length}`);
+const short = templates.filter((t) => (perTemplate[t.id] || 0) < VARIANTS[t.module]);
+for (const t of short) console.log(`  note: ${t.id} produced ${perTemplate[t.id] || 0} of ${VARIANTS[t.module]} variants (limited by how many distinct versions exist)`);
+
 if (process.argv.includes('--list-review')) {
   console.log('\nAnswer keys to check by hand:');
   for (const r of stats.humanReview) console.log(`  - ${r}`);

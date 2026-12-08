@@ -15,9 +15,11 @@ function toQuestionDoc(q, { createdBy, approve = false }) {
     explanation: q.explanation,
     codeTemplate: q.codeTemplate,
     testCases: q.type === 'coding' ? q.testCases : undefined,
-    // Written by AI to match researched test patterns, then machine-checked.
-    // Not marked as asked in a real interview: only a senior's or student's
-    // confirmed report earns that badge.
+    templateId: q.templateId,
+    // Hand-written by AI or produced by a generator template to match
+    // researched test patterns, then machine-checked. Not marked as asked in
+    // a real interview: only a senior's or student's confirmed report earns
+    // that badge.
     source: 'ai-generated',
     verified: false,
     status: approve ? 'approved' : 'pending',

@@ -1,4 +1,4 @@
-// Loads company patterns and the starter question bank into MongoDB.
+// Loads company patterns and the question bank into MongoDB.
 //
 //   npm run seed                       questions go to the Review queue (pending)
 //   npm run seed -- --approve          publish them straight away
@@ -19,6 +19,8 @@ const CompanyPattern = require('../models/CompanyPattern');
 const questions = require('./index');
 const patterns = require('./patterns');
 const { toQuestionDoc } = require('./transform');
+
+const BATCH = 200;
 
 function argValue(name) {
   const i = process.argv.indexOf(name);
@@ -44,16 +46,19 @@ async function main() {
   }
   console.log(`Company patterns saved: ${patterns.length}`);
 
-  let added = 0, skipped = 0;
-  for (const q of questions) {
-    if (await Question.exists({ questionText: q.questionText })) { skipped++; continue; }
-    await Question.create(toQuestionDoc(q, { createdBy: admin._id, approve }));
-    added++;
+  // One query for all existing texts, then insert in batches. Far faster on
+  // a free Atlas cluster than checking 1,400 questions one at a time.
+  const existing = new Set((await Question.find({}, { questionText: 1 }).lean()).map((q) => q.questionText));
+  const fresh = questions.filter((q) => !existing.has(q.questionText));
+  for (let i = 0; i < fresh.length; i += BATCH) {
+    const docs = fresh.slice(i, i + BATCH).map((q) => toQuestionDoc(q, { createdBy: admin._id, approve }));
+    await Question.insertMany(docs);
+    process.stdout.write(`\rQuestions added: ${Math.min(i + BATCH, fresh.length)} / ${fresh.length}`);
   }
-  console.log(`Questions added: ${added}, already present: ${skipped}`);
+  console.log(`\nAlready present and skipped: ${questions.length - fresh.length}`);
   console.log(approve
     ? 'They are live for students now.'
-    : 'They are waiting on the Review page. Approve each one after checking it.');
+    : 'They are waiting on the Review page. Generated questions can be approved a whole template at a time.');
 }
 
 main()
