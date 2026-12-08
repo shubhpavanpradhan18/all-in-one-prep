@@ -24,3 +24,6 @@ export const TIERS = {
   C: { name: 'Tier C', detail: 'Product companies and startups' },
   D: { name: 'Tier D', detail: 'Top-tier companies like Google, Amazon' },
 }
+
+// DSA topics that have pattern drills (see server/seed/generators/dsaDrills.js).
+export const DRILL_TOPICS = ['Arrays', 'Sliding Window', 'Hashing', 'Stack', 'Binary Search', 'Intervals', 'Graphs', 'Dynamic Programming']

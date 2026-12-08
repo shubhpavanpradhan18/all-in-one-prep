@@ -229,6 +229,13 @@ test('practice lists are paged, can hide answered questions, and list topics', a
   assert.equal(fresh.body.total, totalBefore - 1);
   assert.ok(fresh.body.questions.every((q) => q._id !== answered));
 
+  // set=drills keeps generated questions only; set=core keeps hand-written ones
+  const drills = await request(app).get('/api/questions?module=aptitude&set=drills&limit=50').set('Authorization', `Bearer ${token}`);
+  assert.ok(drills.body.questions.every((q) => q.templateId));
+  const core = await request(app).get('/api/questions?module=aptitude&set=core&limit=50').set('Authorization', `Bearer ${token}`);
+  assert.ok(core.body.questions.every((q) => !q.templateId));
+  assert.equal(drills.body.total + core.body.total, totalBefore);
+
   const topics = await request(app).get('/api/questions/topics?module=aptitude').set('Authorization', `Bearer ${token}`);
   const byTopic = Object.fromEntries(topics.body.map((t) => [t.topic, t.count]));
   assert.equal(byTopic.Ages, 10);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
-import { TIERS } from '../constants'
+import { DRILL_TOPICS, TIERS } from '../constants'
 
 const LETTERS = 'ABCDEFGH'
 
@@ -187,6 +188,13 @@ export default function QuestionItem({ number, question }) {
               </strong>
             )}
             {result.explanation && <p>{result.explanation}</p>}
+            {question.module === 'dsa' && !question.templateId && DRILL_TOPICS.includes(question.topic) && (
+              <p>
+                <Link to={`/practice/dsa?set=drills&topic=${encodeURIComponent(question.topic)}`}>
+                  Practise more {question.topic.toLowerCase()} problems
+                </Link>
+              </p>
+            )}
           </div>
         )}
       </div>

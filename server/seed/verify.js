@@ -56,7 +56,7 @@ for (const q of questions) {
       }
     }
     if (q.brute && q.randomInput) {
-      for (let i = 0; i < RANDOM_TRIALS; i++) {
+      for (let i = 0; i < (q.randomTrials || RANDOM_TRIALS); i++) {
         const input = q.randomInput();
         const a = clean(q.solve(input)); const b = clean(q.brute(input));
         stats.randomChecks++;

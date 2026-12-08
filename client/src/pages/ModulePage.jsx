@@ -16,6 +16,9 @@ export default function ModulePage() {
   const topic = searchParams.get('topic') || ''
   const company = searchParams.get('company') || ''
   const fresh = searchParams.get('fresh') === '1'
+  // DSA has two sets: hand-written core problems and generated pattern drills.
+  const isDsa = module === 'dsa'
+  const set = isDsa ? (searchParams.get('set') === 'drills' ? 'drills' : 'core') : ''
 
   const [questions, setQuestions] = useState([])
   const [page, setPage] = useState(1)
@@ -25,6 +28,7 @@ export default function ModulePage() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
+  const [setTotals, setSetTotals] = useState({ core: null, drills: null })
 
   const info = MODULES[module]
 
@@ -32,6 +36,7 @@ export default function ModulePage() {
     const p = { module, ...extra }
     if (tier) p.companyTier = tier
     if (company) p.company = company
+    if (set) p.set = set
     return p
   }
 
@@ -52,7 +57,7 @@ export default function ModulePage() {
       })
       .catch((err) => setError(errorMessage(err, 'Could not load questions.')))
       .finally(() => setLoading(false))
-  }, [module, tier, topic, company, fresh, info]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [module, tier, topic, company, fresh, set, info]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Topic list with counts, independent of paging.
   useEffect(() => {
@@ -60,7 +65,16 @@ export default function ModulePage() {
     api.get('/questions/topics', { params: params() })
       .then(({ data }) => setTopics(data))
       .catch(() => setTopics([]))
-  }, [module, tier, company, info]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [module, tier, company, set, info]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Counts for the two DSA tabs.
+  useEffect(() => {
+    if (!isDsa) return
+    const base = { module, limit: 1 }
+    Promise.all([api.get('/questions', { params: { ...base, set: 'core' } }), api.get('/questions', { params: { ...base, set: 'drills' } })])
+      .then(([c, d]) => setSetTotals({ core: c.data.total, drills: d.data.total }))
+      .catch(() => setSetTotals({ core: null, drills: null }))
+  }, [module, isDsa])
 
   async function loadMore() {
     setLoadingMore(true)
@@ -89,7 +103,7 @@ export default function ModulePage() {
     const next = new URLSearchParams(searchParams)
     if (value) next.set(key, value)
     else next.delete(key)
-    if (key === 'tier' || key === 'company') next.delete('topic')
+    if (key === 'tier' || key === 'company' || key === 'set') next.delete('topic')
     setSearchParams(next)
   }
 
@@ -99,6 +113,24 @@ export default function ModulePage() {
         <h1>{info.name}</h1>
         <p>{info.blurb} Pick a tier to match the companies you're preparing for.</p>
       </div>
+
+      {isDsa && (
+        <>
+          <div className="tabs" role="tablist" aria-label="Problem set">
+            <button role="tab" aria-selected={set === 'core'} onClick={() => setFilter('set', '')}>
+              Core problems{setTotals.core !== null ? ` (${setTotals.core})` : ''}
+            </button>
+            <button role="tab" aria-selected={set === 'drills'} onClick={() => setFilter('set', 'drills')}>
+              Pattern drills{setTotals.drills !== null ? ` (${setTotals.drills})` : ''}
+            </button>
+          </div>
+          <p className="small muted" style={{ marginTop: '-0.75rem' }}>
+            {set === 'core'
+              ? 'Each core problem teaches a different technique. Start here.'
+              : 'Drills repeat one technique in many disguises, so you learn to spot it in a new story. Every drill has its own hidden tests.'}
+          </p>
+        </>
+      )}
 
       <div className="filters">
         <div>
