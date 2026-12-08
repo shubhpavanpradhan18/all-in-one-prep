@@ -1,0 +1,49 @@
+const Attempt = require('../models/Attempt');
+const Question = require('../models/Question');
+const { isAnswerCorrect } = require('../utils/grading');
+const { getProgress, getWeakTopics } = require('../utils/progress');
+
+// Records one attempt. We look up the question server-side to grade it and
+// to fill in `module`, `topic` and `isCorrect` ourselves. Never trust the
+// client to tell us whether its own answer was correct.
+async function recordAttempt(req, res) {
+  try {
+    const { questionId, answerGiven, timeTakenSec } = req.body;
+    const question = await Question.findById(questionId);
+    if (!question) {
+      return res.status(404).json({ message: 'Question not found' });
+    }
+
+    const attempt = await Attempt.create({
+      userId: req.user.id,
+      questionId,
+      module: question.module,
+      topic: question.topic,
+      answerGiven,
+      isCorrect: isAnswerCorrect(question, answerGiven),
+      timeTakenSec,
+    });
+
+    res.status(201).json(attempt);
+  } catch (err) {
+    res.status(400).json({ message: 'Failed to record attempt', error: err.message });
+  }
+}
+
+async function getMyProgress(req, res) {
+  try {
+    res.json(await getProgress(req.user.id));
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to compute progress', error: err.message });
+  }
+}
+
+async function getMyWeakTopics(req, res) {
+  try {
+    res.json(await getWeakTopics(req.user.id));
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to compute weak topics', error: err.message });
+  }
+}
+
+module.exports = { recordAttempt, getMyProgress, getMyWeakTopics };

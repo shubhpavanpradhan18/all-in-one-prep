@@ -1,0 +1,191 @@
+// End-to-end smoke test for Phase 1: register -> promote to admin (direct
+// DB write, since there's no self-service admin route by design) -> submit
+// a question as admin -> confirm it's hidden until approved -> approve it
+// -> confirm a student now sees it -> record an attempt -> check progress.
+//
+// Run with: node --test tests/smoke.test.js
+// Uses an in-memory MongoDB (mongodb-memory-server), so this needs no real
+// Atlas connection and leaves no data behind.
+
+process.env.JWT_SECRET = 'test-secret-not-for-production';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+const { MongoMemoryServer } = require('mongodb-memory-server');
+const request = require('supertest');
+
+const app = require('../app');
+const User = require('../models/User');
+
+let mongod;
+
+test.before(async () => {
+  mongod = await MongoMemoryServer.create();
+  await mongoose.connect(mongod.getUri());
+});
+
+test.after(async () => {
+  await mongoose.disconnect();
+  await mongod.stop();
+});
+
+test('full Phase 1 flow: register, approve question, attempt, progress', async () => {
+  // 1. Register a student
+  const studentRes = await request(app).post('/api/auth/register').send({
+    name: 'Test Student',
+    email: 'student@test.com',
+    password: 'password123',
+  });
+  assert.equal(studentRes.status, 201);
+  assert.equal(studentRes.body.user.role, 'student'); // confirms role can't be self-assigned
+  const studentToken = studentRes.body.token;
+
+  // 2. Register a would-be admin, then promote via direct DB write —
+  // there's no API route for this on purpose; the very first admin has to
+  // be bootstrapped by whoever controls the database, not by an HTTP call.
+  const adminRes = await request(app).post('/api/auth/register').send({
+    name: 'Test Admin',
+    email: 'admin@test.com',
+    password: 'password123',
+  });
+  await User.findByIdAndUpdate(adminRes.body.user.id, { role: 'admin' });
+  const adminLogin = await request(app).post('/api/auth/login').send({
+    email: 'admin@test.com',
+    password: 'password123',
+  });
+  const adminToken = adminLogin.body.token;
+  assert.equal(adminLogin.body.user.role, 'admin');
+
+  // 3. Admin submits a question — lands as 'pending' even for an admin
+  const submitRes = await request(app)
+    .post('/api/questions')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      module: 'cs_fundamentals',
+      topic: 'DBMS',
+      type: 'mcq',
+      companyTier: 'A',
+      questionText: 'What does ACID stand for in databases?',
+      options: ['Atomicity, Consistency, Isolation, Durability', 'A made-up acronym', 'None of these'],
+      correctAnswer: 'Atomicity, Consistency, Isolation, Durability',
+      source: 'curated',
+    });
+  assert.equal(submitRes.status, 201);
+  assert.equal(submitRes.body.status, 'pending');
+  const questionId = submitRes.body._id;
+
+  // 4. Student should NOT see it yet — only approved content is listed
+  const listBeforeApproval = await request(app)
+    .get('/api/questions?module=cs_fundamentals')
+    .set('Authorization', `Bearer ${studentToken}`);
+  assert.equal(listBeforeApproval.body.length, 0);
+
+  // 5. A student (not admin) must not be able to approve it
+  const forbiddenReview = await request(app)
+    .patch(`/api/questions/${questionId}/review`)
+    .set('Authorization', `Bearer ${studentToken}`)
+    .send({ decision: 'approved' });
+  assert.equal(forbiddenReview.status, 403);
+
+  // 6. Admin approves it
+  const reviewRes = await request(app)
+    .patch(`/api/questions/${questionId}/review`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ decision: 'approved' });
+  assert.equal(reviewRes.status, 200);
+  assert.equal(reviewRes.body.status, 'approved');
+
+  // 7. Now the student sees it
+  const listAfterApproval = await request(app)
+    .get('/api/questions?module=cs_fundamentals')
+    .set('Authorization', `Bearer ${studentToken}`);
+  assert.equal(listAfterApproval.body.length, 1);
+
+  // 8. Student attempts it correctly
+  const attemptRes = await request(app)
+    .post('/api/attempts')
+    .set('Authorization', `Bearer ${studentToken}`)
+    .send({
+      questionId,
+      answerGiven: 'Atomicity, Consistency, Isolation, Durability',
+      timeTakenSec: 12,
+    });
+  assert.equal(attemptRes.status, 201);
+  assert.equal(attemptRes.body.isCorrect, true);
+
+  // 9. Progress aggregation reflects it
+  const progressRes = await request(app)
+    .get('/api/attempts/progress')
+    .set('Authorization', `Bearer ${studentToken}`);
+  assert.equal(progressRes.status, 200);
+  const csStats = progressRes.body.find((s) => s.module === 'cs_fundamentals');
+  assert.equal(csStats.totalAttempts, 1);
+  assert.equal(csStats.correctAttempts, 1);
+  assert.equal(csStats.accuracyPct, 100);
+});
+
+test('weak topics + Prep chat use the student\'s real attempt data', async () => {
+  const reg = await request(app).post('/api/auth/register').send({
+    name: 'Weak Topic Student', email: 'weak@test.com', password: 'password123',
+  });
+  const token = reg.body.token;
+  await User.findByIdAndUpdate(reg.body.user.id, { role: 'admin' });
+  const adminToken = (await request(app).post('/api/auth/login').send({
+    email: 'weak@test.com', password: 'password123',
+  })).body.token;
+
+  // One approved OS question, answered wrongly 3 times -> OS becomes a weak topic
+  const q = await request(app).post('/api/questions').set('Authorization', `Bearer ${adminToken}`).send({
+    module: 'cs_fundamentals', topic: 'Operating Systems', type: 'mcq', companyTier: 'A',
+    questionText: 'Which scheduling algorithm can cause starvation?',
+    options: ['Round Robin', 'Shortest Job First', 'FCFS'], correctAnswer: 'Shortest Job First',
+    source: 'curated',
+  });
+  await request(app).patch(`/api/questions/${q.body._id}/review`)
+    .set('Authorization', `Bearer ${adminToken}`).send({ decision: 'approved' });
+  for (let i = 0; i < 3; i++) {
+    await request(app).post('/api/attempts').set('Authorization', `Bearer ${token}`)
+      .send({ questionId: q.body._id, answerGiven: 'FCFS' });
+  }
+
+  const weak = await request(app).get('/api/attempts/weak-topics').set('Authorization', `Bearer ${token}`);
+  assert.equal(weak.body[0].topic, 'Operating Systems');
+  assert.equal(weak.body[0].accuracyPct, 0);
+
+  // Fake AI provider, so we can check Prep's prompt contains that weak topic
+  process.env.LLM_BASE_URL = 'https://fake-provider.test/v1';
+  process.env.LLM_API_KEY = 'fake-key';
+  process.env.LLM_MODEL = 'fake-model';
+  const realFetch = global.fetch;
+  let sentSystemPrompt = '';
+  global.fetch = async (url, options) => {
+    sentSystemPrompt = JSON.parse(options.body).messages[0].content;
+    return { ok: true, json: async () => ({ choices: [{ message: { content: 'Focus on OS scheduling.' } }] }) };
+  };
+  try {
+    const chatRes = await request(app).post('/api/prep/chat').set('Authorization', `Bearer ${token}`)
+      .send({ messages: [{ role: 'user', content: 'What should I study next?' }], context: { page: 'dashboard' } });
+    assert.equal(chatRes.status, 200);
+    assert.equal(chatRes.body.reply, 'Focus on OS scheduling.');
+    assert.match(sentSystemPrompt, /Operating Systems \(cs_fundamentals\): 0%/);
+    assert.match(sentSystemPrompt, /Student: Weak Topic Student/);
+  } finally {
+    global.fetch = realFetch;
+  }
+});
+
+test('rejects requests with no token', async () => {
+  const res = await request(app).get('/api/questions');
+  assert.equal(res.status, 401);
+});
+
+test('rejects duplicate registration', async () => {
+  await request(app).post('/api/auth/register').send({
+    name: 'Dup', email: 'dup@test.com', password: 'password123',
+  });
+  const second = await request(app).post('/api/auth/register').send({
+    name: 'Dup2', email: 'dup@test.com', password: 'password123',
+  });
+  assert.equal(second.status, 409);
+});

@@ -1,0 +1,29 @@
+const express = require('express');
+const cors = require('cors');
+
+const authRoutes = require('./routes/auth');
+const questionRoutes = require('./routes/questions');
+const resourceRoutes = require('./routes/resources');
+const attemptRoutes = require('./routes/attempts');
+const resumeRoutes = require('./routes/resume');
+const prepRoutes = require('./routes/prep');
+
+// Just the Express app, no DB connection or app.listen here — that split
+// is what lets the smoke test require this file, attach it to an in-memory
+// Mongo instance it controls, and call endpoints directly without needing
+// a real server process or a real Atlas connection string.
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+
+app.use('/api/auth', authRoutes);
+app.use('/api/questions', questionRoutes);
+app.use('/api/resources', resourceRoutes);
+app.use('/api/attempts', attemptRoutes);
+app.use('/api/resume', resumeRoutes);
+app.use('/api/prep', prepRoutes);
+
+module.exports = app;
