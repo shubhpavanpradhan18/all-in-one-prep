@@ -257,3 +257,31 @@ test('code reading: snippets render the same logic in all four languages', () =>
   assert.equal(renderFunction(fn, 'cpp')[1].text.trim(), 'return (a + b) / 2;');
   assert.equal(renderFunction(fn, 'js')[1].text.trim(), 'return Math.floor((a + b) / 2);');
 });
+
+test('system design: every mock topic has questions, and case questions match their case', () => {
+  const bank = require('../seed/index').filter((q) => q.module === 'system_design');
+  const topics = new Set(bank.map((q) => q.topic));
+  for (const bp of blueprints) for (const s of bp.sections.filter((x) => x.module === 'system_design')) {
+    for (const t of s.topics) assert.ok(topics.has(t), `no questions for ${t}`);
+  }
+  const { CASES } = require('../seed/designCases');
+  for (const c of CASES) {
+    assert.ok(c.steps.length >= 4 && (c.flow || c.classes), c.slug);
+    assert.equal(bank.filter((q) => q.subtopic === c.title).length, c.questions.length, c.slug);
+  }
+});
+
+test('system design interviews: one problem, in stages, sized by length', () => {
+  const { buildPlan, DESIGN, isTechnical } = require('../utils/interviewBank');
+  let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 20; i++) {
+    const quick = buildPlan('system-design', 'quick', undefined, rnd);
+    const full = buildPlan('system-design', 'standard', undefined, rnd);
+    assert.equal(quick.length, 4);
+    assert.equal(full.length, 6);
+    const owner = DESIGN.find((d) => d.stages.some((s) => s.key === quick[0].key));
+    assert.ok(quick.every((q) => owner.stages.includes(DESIGN.flatMap((d) => d.stages).find((s) => s.key === q.key))), 'stages from one problem');
+    assert.equal(quick[0].area, 'Requirements');
+  }
+  assert.ok(isTechnical('system-design') && !isTechnical('hr'));
+});

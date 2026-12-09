@@ -24,10 +24,12 @@ function pick(obj, keys) {
 // set=core keeps hand-written questions only; set=drills keeps generated
 // ones (for DSA: the pattern drills). Anything else returns both.
 // lang filters code reading snippets by language (stored as the subtopic).
-function approvedFilter({ module, companyTier, topic, company, set, lang }) {
+// case picks one system design case study's check questions (by title).
+function approvedFilter({ module, companyTier, topic, company, set, lang, case: caseTitle }) {
   const filter = { status: 'approved' };
   if (module) filter.module = module;
   if (lang && module === 'code_reading') filter.subtopic = String(lang);
+  if (caseTitle && module === 'system_design') filter.subtopic = String(caseTitle);
   if (companyTier) filter.companyTier = companyTier;
   if (topic) filter.topic = topic;
   if (company) filter.companyTags = company;

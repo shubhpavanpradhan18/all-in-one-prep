@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { CODE_LANGUAGES, COMPANIES, MODULES, TIERS } from '../constants'
+import { DesignTabs } from './DesignCases'
 import QuestionItem from '../components/QuestionItem'
 import VideoPanel from '../components/VideoPanel'
 
@@ -131,6 +132,8 @@ export default function ModulePage() {
         <h1>{info.name}</h1>
         <p>{info.blurb} Pick a tier to match the companies you're preparing for.</p>
       </div>
+
+      {module === 'system_design' && <DesignTabs current="questions" />}
 
       {isDsa && (
         <>

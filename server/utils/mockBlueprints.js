@@ -16,6 +16,8 @@ const PUZZLES = ['Seating Arrangement', 'Blood Relations', 'Directions', 'Coding
 const VERBAL = ['Vocabulary', 'Idioms', 'Spelling', 'Sentence Completion', 'Error Spotting',
   'Active and Passive Voice', 'Reported Speech', 'Para Jumbles', 'Formal Writing', 'Reading Comprehension'];
 const CS = ['Pseudocode', 'Operating Systems', 'DBMS', 'Computer Networks', 'OOP'];
+const SD_CONCEPTS = ['Scalability Basics', 'Load Balancing', 'Caching', 'Databases and Storage', 'Sharding and Replication',
+  'Consistency and CAP', 'Queues and Async Processing', 'APIs and Communication', 'Rate Limiting and Reliability'];
 const CODE_REVIEW = ['Find the Bug', 'Fix the Bug', 'Time Complexity', 'Code Purpose'];
 const EASY_CODING = ['Arrays', 'Strings', 'Hashing', 'Two Pointers', 'Sliding Window', 'Greedy', 'Stack', 'Sorting'];
 const PRODUCT_CODING = ['Arrays', 'Hashing', 'Sliding Window', 'Two Pointers', 'Heap', 'Trees', 'Graphs',
@@ -114,5 +116,16 @@ module.exports = [
       mcq('Complexity and purpose', 'code_reading', ['Time Complexity', 'Code Purpose'], size(10, 15), size(4, 6)),
     ],
     notIncluded: [],
+  },
+  {
+    slug: 'system-design-basics', company: 'Any company', testName: 'System design fundamentals', tier: 'C',
+    about: 'The written side of a design round: core concepts, quick estimates and object-oriented design. Good warm-up before a design interview.',
+    sizeNote: 'Online tests rarely have a design section, so this is a practice format, not a copy of one company\'s test.',
+    sections: [
+      mcq('Design concepts', 'system_design', SD_CONCEPTS, size(15, 18), size(6, 7)),
+      mcq('Back-of-the-envelope estimation', 'system_design', ['Estimation'], size(6, 12), size(3, 6)),
+      mcq('Object-oriented design', 'system_design', ['SOLID Principles', 'Design Patterns', 'Object-Oriented Design', 'Case Studies'], size(10, 12), size(4, 5)),
+    ],
+    notIncluded: ['Drawing and discussing a full design. Practise that in a System design mock interview.'],
   },
 ];

@@ -11,7 +11,7 @@
 const questions = require('./index');
 const patterns = require('./patterns');
 
-const MODULES = ['aptitude', 'dsa', 'cs_fundamentals', 'code_reading'];
+const MODULES = ['aptitude', 'dsa', 'cs_fundamentals', 'code_reading', 'system_design'];
 const TIERS = ['A', 'B', 'C', 'D'];
 const RANDOM_TRIALS = 300;
 

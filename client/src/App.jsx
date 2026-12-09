@@ -17,6 +17,8 @@ import MockReport from './pages/MockReport'
 import Interviews from './pages/Interviews'
 import InterviewRoom from './pages/InterviewRoom'
 import InterviewReport from './pages/InterviewReport'
+import DesignCases from './pages/DesignCases'
+import DesignCase from './pages/DesignCase'
 
 // Every logged-in page shares the top bar and the Prep chat bubble.
 function AppShell() {
@@ -44,6 +46,8 @@ export default function App() {
           <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
           <Route element={<AppShell />}>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/practice/system_design/cases" element={<DesignCases />} />
+            <Route path="/practice/system_design/cases/:slug" element={<DesignCase />} />
             <Route path="/practice/:module" element={<ModulePage />} />
             <Route path="/companies" element={<Companies />} />
             <Route path="/mock" element={<MockTests />} />

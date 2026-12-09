@@ -29,5 +29,6 @@ app.use('/api/prep', prepRoutes);
 app.use('/api/patterns', patternRoutes);
 app.use('/api/mock', require('./routes/mock'));
 app.use('/api/interviews', require('./routes/interviews'));
+app.use('/api/design', require('./routes/design'));
 
 module.exports = app;

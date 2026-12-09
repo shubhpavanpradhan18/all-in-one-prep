@@ -3,7 +3,7 @@
 // The AI can fail or reply oddly; every function here has a safe fallback
 // so an interview never gets stuck.
 
-const { TYPES } = require('./interviewBank');
+const { TYPES, isTechnical } = require('./interviewBank');
 
 const MAX_ANSWER_CHARS = 2000;
 const MAX_BACKGROUND_CHARS = 600;
@@ -79,7 +79,7 @@ function reportMessages(session) {
     return `Question ${i + 1} (${item.area}): ${item.prompt}\nPoints a strong answer covers: ${item.lookFor.join('; ')}\n${lines.join('\n')}`;
   });
   const t = TYPES[session.type];
-  const technical = session.type.startsWith('technical');
+  const technical = isTechnical(session.type);
   return [
     {
       role: 'system',
@@ -121,7 +121,7 @@ function verdictFor(overall) {
 // from the score, not from the AI.
 function cleanReport(raw, session) {
   const r = raw && typeof raw === 'object' ? raw : {};
-  const technical = session.type.startsWith('technical');
+  const technical = isTechnical(session.type);
   const dimNames = ['communication', ...(technical ? ['technicalAccuracy'] : []), 'structure', 'confidence'];
   const dimensions = Object.fromEntries(dimNames.map((d) => [d, {
     score: int(r.dimensions?.[d]?.score, 1, 10, 5),
