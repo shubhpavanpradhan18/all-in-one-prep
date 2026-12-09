@@ -6,6 +6,7 @@
 const { makeRng, hashSeed, buildOptions, near } = require('./lib');
 const aptitude = require('./aptitude');
 const pseudocode = require('./pseudocode');
+const verbal = require('./verbal');
 const drillFamilies = [...require('./dsaDrills'), ...require('./dsaDrills2')];
 const { problem } = require('../questions/dsaHelpers');
 
@@ -19,8 +20,11 @@ function expand(template) {
   const seen = new Set();
   for (let attempt = 0; attempt < target * 30 && out.length < target; attempt++) {
     const g = template.generate(r);
-    if (seen.has(g.text)) continue;
-    seen.add(g.text);
+    // Some templates share one question line (e.g. "Choose the correctly
+    // spelt word") and differ only in options; they give a textKey.
+    const key = g.textKey || g.text;
+    if (seen.has(key)) continue;
+    seen.add(key);
     const answer = String(g.answer);
     out.push({
       module: template.module,
@@ -29,7 +33,8 @@ function expand(template) {
       companyTier: template.companyTier,
       companyTags: template.companyTags,
       questionText: g.text,
-      options: buildOptions(r, answer, g.distractors, g.fallback || near(Number(answer) || 0, 1)),
+      // Error spotting keeps its options in sentence order.
+      options: g.options || buildOptions(r, answer, g.distractors, g.fallback || near(Number(answer) || 0, 1)),
       correctAnswer: answer,
       explanation: g.explanation,
       templateId: template.id,
@@ -82,7 +87,7 @@ function expandDrill(family) {
   return out;
 }
 
-const templates = [...aptitude, ...pseudocode, ...drillFamilies.map((f) => ({ ...f, module: 'dsa' }))];
-const questions = [...[...aptitude, ...pseudocode].flatMap(expand), ...drillFamilies.flatMap(expandDrill)];
+const templates = [...aptitude, ...verbal, ...pseudocode, ...drillFamilies.map((f) => ({ ...f, module: 'dsa' }))];
+const questions = [...[...aptitude, ...verbal, ...pseudocode].flatMap(expand), ...drillFamilies.flatMap(expandDrill)];
 
 module.exports = { templates, questions, VARIANTS };
