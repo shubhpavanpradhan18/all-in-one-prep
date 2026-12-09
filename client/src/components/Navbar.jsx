@@ -14,6 +14,7 @@ const ICONS = {
   practice: icon(<><circle cx="7" cy="8" r="2.5" /><circle cx="7" cy="16" r="2.5" /><path d="M12 8h7M12 16h7" /></>),
   mock: icon(<><circle cx="12" cy="13" r="7" /><path d="M12 9.5V13l2.5 1.5M10 3h4" /></>),
   companies: icon(<><path d="M4 20V8l6-3v15M10 20V10l10 3v7M3 20h18" /></>),
+  interview: icon(<><path d="M4 5h16v10H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>),
   resume: icon(<><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></>),
 }
 
@@ -51,6 +52,7 @@ function UserMenu({ user, onLogout }) {
             <strong>{user.name}</strong>
             <span className="small muted">{user.email}</span>
           </div>
+          <Link role="menuitem" to="/companies" className="menu-phone-only">Company test patterns</Link>
           {canContribute && <Link role="menuitem" to="/contribute">Contribute questions</Link>}
           {user.role === 'admin' && <Link role="menuitem" to="/review">Review queue</Link>}
           <button role="menuitem" type="button" onClick={onLogout}>Log out</button>
@@ -84,6 +86,7 @@ export default function Navbar() {
               <NavLink key={key} to={`/practice/${key}`}>{m.name}</NavLink>
             ))}
             <NavLink to="/mock">Mock tests</NavLink>
+            <NavLink to="/interview">Interviews</NavLink>
             <NavLink to="/companies">Companies</NavLink>
             <NavLink to="/resume">Resume</NavLink>
           </nav>
@@ -95,7 +98,7 @@ export default function Navbar() {
         <NavLink to="/" end>{ICONS.home}Home</NavLink>
         <NavLink to="/practice/aptitude" className={() => (pathname.startsWith('/practice') ? 'active' : '')}>{ICONS.practice}Practice</NavLink>
         <NavLink to="/mock">{ICONS.mock}Mock tests</NavLink>
-        <NavLink to="/companies">{ICONS.companies}Companies</NavLink>
+        <NavLink to="/interview">{ICONS.interview}Interview</NavLink>
         <NavLink to="/resume">{ICONS.resume}Resume</NavLink>
       </nav>
     </>

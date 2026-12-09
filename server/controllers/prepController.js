@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const { activeTestQuestionIds } = require('./mockController');
+const { hasActiveInterview } = require('./interviewController');
 const { chat } = require('../utils/llm');
 const { getProgress, getWeakTopics } = require('../utils/progress');
 const { buildPrepSystemPrompt, sanitizeHistory } = require('../utils/prepPrompt');
@@ -19,9 +20,9 @@ async function prepChat(req, res) {
 
     // No help during a timed test. The server checks for a running mock
     // test itself, so this can't be switched off from the browser.
-    if (context.inTimedTest || await activeTestQuestionIds(req.user.id)) {
+    if (context.inTimedTest || await activeTestQuestionIds(req.user.id) || await hasActiveInterview(req.user.id)) {
       return res.json({
-        reply: "I can't help during a timed test. That keeps it a fair practice run. Good luck, and I'll be here when you finish!",
+        reply: "I can't help during a timed test or mock interview. That keeps it a fair practice run. Good luck, and I'll be here when you finish!",
       });
     }
 

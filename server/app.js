@@ -28,5 +28,6 @@ app.use('/api/resume', resumeRoutes);
 app.use('/api/prep', prepRoutes);
 app.use('/api/patterns', patternRoutes);
 app.use('/api/mock', require('./routes/mock'));
+app.use('/api/interviews', require('./routes/interviews'));
 
 module.exports = app;

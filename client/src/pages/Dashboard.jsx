@@ -241,6 +241,12 @@ export default function Dashboard() {
               </Link>
             </li>
             <li>
+              <Link to="/interview">
+                <span>Practise a mock interview</span>
+                <small>Technical, HR or managerial, with feedback</small>
+              </Link>
+            </li>
+            <li>
               <Link to="/resume">
                 <span>Check your resume</span>
                 <small>A quick review against your target role</small>

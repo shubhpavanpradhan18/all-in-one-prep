@@ -14,6 +14,9 @@ import Review from './pages/Review'
 import MockTests from './pages/MockTests'
 import MockExam from './pages/MockExam'
 import MockReport from './pages/MockReport'
+import Interviews from './pages/Interviews'
+import InterviewRoom from './pages/InterviewRoom'
+import InterviewReport from './pages/InterviewReport'
 
 // Every logged-in page shares the top bar and the Prep chat bubble.
 function AppShell() {
@@ -45,6 +48,8 @@ export default function App() {
             <Route path="/companies" element={<Companies />} />
             <Route path="/mock" element={<MockTests />} />
             <Route path="/mock/report/:id" element={<MockReport />} />
+            <Route path="/interview" element={<Interviews />} />
+            <Route path="/interview/report/:id" element={<InterviewReport />} />
             <Route path="/resume" element={<ResumeCheck />} />
             <Route path="/contribute" element={
               <ProtectedRoute roles={['contributor', 'admin']}><Contribute /></ProtectedRoute>
@@ -55,6 +60,7 @@ export default function App() {
           </Route>
           {/* The exam screen has no menus and no Prep: focus mode, as in a test hall. */}
           <Route path="/mock/attempt/:id" element={<ProtectedRoute><MockExam /></ProtectedRoute>} />
+          <Route path="/interview/:id" element={<ProtectedRoute><InterviewRoom /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
