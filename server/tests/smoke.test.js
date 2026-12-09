@@ -20,14 +20,22 @@ const User = require('../models/User');
 
 let mongod;
 
+// TEST_MONGO_URI points the tests at a database you already run (a local
+// mongod or a throwaway Atlas database). It must be empty: the tests drop it.
 test.before(async () => {
-  mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
+  if (process.env.TEST_MONGO_URI) {
+    await mongoose.connect(process.env.TEST_MONGO_URI);
+    await mongoose.connection.dropDatabase();
+  } else {
+    mongod = await MongoMemoryServer.create();
+    await mongoose.connect(mongod.getUri());
+  }
 });
 
 test.after(async () => {
+  if (process.env.TEST_MONGO_URI) await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
-  await mongod.stop();
+  if (mongod) await mongod.stop();
 });
 
 test('full Phase 1 flow: register, approve question, attempt, progress', async () => {
@@ -334,4 +342,57 @@ test('mock test flow: start, answer, Prep stays quiet, finish, report', async ()
   assert.equal(report.body.sections[0].items[0].correctAnswer, 'right');
   // Mock answers count towards progress.
   assert.equal(await Attempt.countDocuments({ userId: reg.body.user.id }), 8);
+});
+
+test('placement cell: roles, class overview, CSV, drives and announcements', async () => {
+  const reg = async (name, email, batch) => (await request(app).post('/api/auth/register').send({ name, email, password: 'password123', batch })).body;
+  const adminBody = await reg('Admin', 'pc-admin@test.com');
+  await User.findByIdAndUpdate(adminBody.user.id, { role: 'admin' });
+  const admin = (await request(app).post('/api/auth/login').send({ email: 'pc-admin@test.com', password: 'password123' })).body.token;
+  const officerBody = await reg('Officer', 'pc-officer@test.com');
+  const s1 = await reg('Asha', 'pc-asha@test.com', 'mca 2025–27');
+  await reg('Ravi', 'pc-ravi@test.com', 'MCA 2025-27');
+  const auth = (t) => ({ Authorization: `Bearer ${t}` });
+
+  // A student can't open the dashboard; an officer can once an admin grants the role,
+  // and loses access as soon as the role is taken away, without signing out.
+  assert.equal((await request(app).get('/api/placement/overview').set(auth(s1.token))).status, 403);
+  assert.equal((await request(app).get('/api/placement/overview').set(auth(officerBody.token))).status, 403);
+  const grant = await request(app).patch(`/api/admin/users/${officerBody.user.id}/role`).set(auth(admin)).send({ role: 'placement_officer' });
+  assert.equal(grant.status, 200);
+  assert.equal((await request(app).patch(`/api/admin/users/${officerBody.user.id}/role`).set(auth(officerBody.token)).send({ role: 'admin' })).status, 403);
+  const ov = await request(app).get('/api/placement/overview').set(auth(officerBody.token));
+  assert.equal(ov.status, 200);
+  assert.equal(ov.body.students, 2); // admins and officers are not counted as students
+  const batches = await request(app).get('/api/placement/batches').set(auth(officerBody.token));
+  assert.deepEqual(batches.body.batches, [{ name: 'MCA 2025-27', students: 2 }]);
+
+  const list = await request(app).get('/api/placement/students?batch=MCA%202025-27&sort=name').set(auth(officerBody.token));
+  assert.deepEqual(list.body.map((r) => r.name), ['Asha', 'Ravi']);
+  const detail = await request(app).get(`/api/placement/students/${s1.user.id}`).set(auth(officerBody.token));
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.band, 'Not started');
+  const csv = await request(app).get('/api/placement/students.csv').set(auth(officerBody.token));
+  assert.match(csv.headers['content-type'], /text\/csv/);
+  assert.match(csv.text, /Asha/);
+
+  // Drives and announcements reach the right batch only.
+  const drive = await request(app).post('/api/placement/drives').set(auth(officerBody.token))
+    .send({ company: 'TCS', role: 'Ninja', driveDate: new Date(Date.now() + 5 * 86400000).toISOString(), batches: ['MCA 2025-27'] });
+  assert.equal(drive.status, 201);
+  await request(app).post('/api/placement/drives').set(auth(officerBody.token))
+    .send({ company: 'Infosys', role: 'SE', driveDate: new Date(Date.now() + 5 * 86400000).toISOString(), batches: ['BCA 2024-27'] });
+  await request(app).post('/api/placement/announcements').set(auth(officerBody.token)).send({ title: 'Mock week', body: 'Take two mock tests.', pinned: true });
+  const notices = await request(app).get('/api/notices').set(auth(s1.token));
+  assert.deepEqual(notices.body.drives.map((d) => d.company), ['TCS']);
+  assert.equal(notices.body.announcements[0].title, 'Mock week');
+
+  // Revoking the role blocks the next request.
+  await request(app).patch(`/api/admin/users/${officerBody.user.id}/role`).set(auth(admin)).send({ role: 'student' });
+  assert.equal((await request(app).get('/api/placement/overview').set(auth(officerBody.token))).status, 403);
+
+  // Students can fix their own batch.
+  const me = await request(app).patch('/api/auth/me').set(auth(s1.token)).send({ batch: 'MCA 2025-27', role: 'admin' });
+  assert.equal(me.body.batch, 'MCA 2025-27');
+  assert.equal(me.body.role, 'student'); // role can't be changed here
 });

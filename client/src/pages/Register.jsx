@@ -67,6 +67,7 @@ export default function Register() {
           {busy ? 'Creating account…' : 'Create account'}
         </button>
       </form>
+      <p className="small muted" style={{ marginTop: '0.75rem' }}>Your college&apos;s placement cell can see your practice progress and mock scores, to plan training and drives.</p>
       <p className="small" style={{ marginTop: '1.25rem' }}>
         Already have an account? <Link to="/login">Log in</Link>
       </p>

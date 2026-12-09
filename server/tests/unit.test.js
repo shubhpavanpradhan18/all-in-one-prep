@@ -297,3 +297,89 @@ test('code reading: enough distinct practice per language, at several difficulty
     assert.ok(new Set(qs.map((q) => q.companyTier)).size >= 3, `${topic} difficulty levels`);
   }
 });
+
+// ---------------------------------------------------------------- placement cell
+const P = require('../utils/placement');
+
+test('placement: batch names group however students type them', () => {
+  assert.equal(P.normalizeBatch(' mca  2025–27 '), 'MCA 2025-27');
+  assert.equal(P.normalizeBatch('MCA 2025 - 27'), 'MCA 2025-27');
+  assert.equal(P.normalizeBatch(''), '');
+  assert.equal(P.normalizeBatch(undefined), '');
+});
+
+test('placement: readiness adds four visible parts and missing parts count as zero', () => {
+  const none = P.readiness({});
+  assert.equal(none.score, 0);
+  assert.equal(none.band, 'Not started');
+  const full = P.readiness({ attempts: 100, correct: 100, modulesPractised: 5, mockPcts: [100], interviewScores: [10] });
+  assert.equal(full.score, 100);
+  assert.equal(full.band, 'On track');
+  // Few answers count for less, even at 100% accuracy.
+  assert.ok(P.readiness({ attempts: 5, correct: 5 }).parts.practice < P.readiness({ attempts: 20, correct: 20 }).parts.practice);
+  // Only the latest three mocks count (newest first).
+  assert.equal(P.readiness({ mockPcts: [90, 90, 90, 0] }).parts.mocks, 27);
+  const r = P.readiness({ attempts: 40, correct: 30, modulesPractised: 3, mockPcts: [60], interviewScores: [7] });
+  assert.equal(r.score, r.parts.practice + r.parts.coverage + r.parts.mocks + r.parts.interviews);
+  assert.equal(P.bandFor(75), 'On track'); assert.equal(P.bandFor(74), 'Building'); assert.equal(P.bandFor(25), 'Early'); assert.equal(P.bandFor(24), 'Not started');
+});
+
+test('placement: student rows combine practice, mocks and interviews', () => {
+  const now = new Date('2026-12-09T12:00:00Z');
+  const user = { _id: 'u1', name: 'Asha', email: 'a@x.in', batch: 'mca 2025-27', collegeId: '12' };
+  const stats = {
+    attempts: new Map([['u1', { byModule: { aptitude: { total: 30, correct: 24 }, dsa: { total: 10, correct: 5 } }, last: new Date('2026-12-01T10:00:00Z') }]]),
+    mocks: new Map([['u1', [{ pct: 70, finishedAt: new Date('2026-12-05T10:00:00Z') }]]]),
+    interviews: new Map(),
+  };
+  const row = P.studentRow(user, stats, now);
+  assert.equal(row.batch, 'MCA 2025-27');
+  assert.equal(row.attempts, 40);
+  assert.equal(row.accuracyPct, 72.5);
+  assert.equal(row.modulesPractised, 2);
+  assert.equal(row.idleDays, 4); // the mock on 5 Dec is the latest activity
+  assert.equal(row.inactive, false);
+  assert.equal(row.interviewAvg, null);
+  const idle = P.studentRow({ _id: 'u2', name: 'B', email: 'b@x.in' }, { attempts: new Map(), mocks: new Map(), interviews: new Map() }, now);
+  assert.equal(idle.lastActive, null);
+  assert.equal(idle.inactive, true);
+});
+
+test('placement: CSV escapes quotes and blocks spreadsheet formulas', () => {
+  const row = P.studentRow({ _id: 'u', name: '=HYPERLINK("x")', email: 'e@x.in', batch: 'A, B' }, { attempts: new Map(), mocks: new Map(), interviews: new Map() });
+  const csv = P.toCsv([row]);
+  const line = csv.split('\n')[1];
+  assert.ok(line.startsWith('"\'=HYPERLINK(""x"")"'), line);
+  assert.ok(line.includes('"A, B"'));
+  assert.equal(csv.split('\n')[0].split(',')[0], 'Name');
+});
+
+test('placement: drive and announcement input is validated', () => {
+  const { driveInput, announcementInput } = require('../controllers/placementController');
+  assert.ok(driveInput({ company: 'TCS' }).error);
+  assert.ok(driveInput({ company: 'TCS', role: 'Ninja', driveDate: '2026-12-20', link: 'javascript:alert(1)' }).error);
+  const ok = driveInput({ company: ' TCS ', role: 'Ninja', driveDate: '2026-12-20', batches: 'mca 2025-27, MCA 2025–27, ', link: 'https://nextstep.tcs.com' });
+  assert.deepEqual(ok.value.batches, ['MCA 2025-27']);
+  assert.equal(ok.value.company, 'TCS');
+  assert.ok(announcementInput({ title: 'x' }).error);
+  assert.equal(announcementInput({ title: 'Mock week', body: 'All batches', batch: 'mca 2025-27' }).value.batch, 'MCA 2025-27');
+});
+
+test('placement: access follows the role in the database, not the login token', async () => {
+  const User = require('../models/User');
+  const requireCurrentRole = require('../middleware/requireCurrentRole');
+  const original = User.findById;
+  const res = () => { const r = { code: 200 }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; return r; };
+  try {
+    // Token says officer, database says student (the role was removed): blocked.
+    User.findById = () => ({ select: async () => ({ role: 'student' }) });
+    let r = res(); let passed = false;
+    await requireCurrentRole('placement_officer', 'admin')({ user: { id: 'x', role: 'placement_officer' } }, r, () => { passed = true; });
+    assert.equal(passed, false); assert.equal(r.code, 403);
+    // Database says officer: allowed.
+    User.findById = () => ({ select: async () => ({ role: 'placement_officer' }) });
+    r = res(); passed = false;
+    await requireCurrentRole('placement_officer', 'admin')({ user: { id: 'x', role: 'student' } }, r, () => { passed = true; });
+    assert.equal(passed, true);
+  } finally { User.findById = original; }
+});

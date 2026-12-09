@@ -26,6 +26,7 @@ function UserMenu({ user, onLogout }) {
   const ref = useRef(null)
   const { pathname } = useLocation()
   const canContribute = user.role === 'contributor' || user.role === 'admin'
+  const canPlace = user.role === 'placement_officer' || user.role === 'admin'
 
   // Close on navigation, outside click and Escape.
   useEffect(() => { setOpen(false) }, [pathname])
@@ -52,8 +53,11 @@ function UserMenu({ user, onLogout }) {
             <span className="small muted">{user.email}</span>
           </div>
           <Link role="menuitem" to="/companies" className="menu-phone-only">Company test patterns</Link>
+          <Link role="menuitem" to="/profile">Your details</Link>
+          {canPlace && <Link role="menuitem" to="/placement" className="menu-phone-only">Placement cell</Link>}
           {canContribute && <Link role="menuitem" to="/contribute">Contribute questions</Link>}
           {user.role === 'admin' && <Link role="menuitem" to="/review">Review queue</Link>}
+          {user.role === 'admin' && <Link role="menuitem" to="/admin/people">People and roles</Link>}
           <button role="menuitem" type="button" onClick={onLogout}>Log out</button>
         </div>
       )}
@@ -86,6 +90,7 @@ export default function Navbar() {
             <NavLink to="/interview">Interviews</NavLink>
             <NavLink to="/companies">Companies</NavLink>
             <NavLink to="/resume">Resume</NavLink>
+            {(user.role === 'placement_officer' || user.role === 'admin') && <NavLink to="/placement">Placement cell</NavLink>}
           </nav>
           <UserMenu user={user} onLogout={handleLogout} />
         </div>

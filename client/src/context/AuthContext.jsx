@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import api, { TOKEN_KEY, USER_KEY } from '../api/client'
 
 const AuthContext = createContext(null)
@@ -33,6 +33,18 @@ export function AuthProvider({ children }) {
     saveSession(data)
   }
 
+  // Keep the stored account in step with the server: an admin may have
+  // changed this user's role, or the user may have edited their details.
+  function updateUser(next) {
+    localStorage.setItem(USER_KEY, JSON.stringify(next))
+    setUser(next)
+  }
+  const signedIn = !!user
+  useEffect(() => {
+    if (!signedIn) return
+    api.get('/auth/me').then(({ data }) => updateUser(data)).catch(() => {})
+  }, [signedIn])
+
   function logout() {
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
@@ -40,7 +52,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

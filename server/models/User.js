@@ -5,13 +5,13 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
 
-  // Three roles only, matching the permissions table we locked in:
-  // student   - attempt questions, track own progress
-  // contributor - everything a student can do, plus submit questions/resources (go to 'pending')
-  // admin     - everything, plus approve/reject submissions and manage mock tests/users
+  // student            - attempt questions, track own progress
+  // contributor        - everything a student can do, plus submit questions/resources (go to 'pending')
+  // placement_officer  - faculty or placement cell volunteers: class analytics, drives and announcements
+  // admin              - everything, plus approve/reject submissions and manage users' roles
   role: {
     type: String,
-    enum: ['student', 'contributor', 'admin'],
+    enum: ['student', 'contributor', 'placement_officer', 'admin'],
     default: 'student',
   },
 

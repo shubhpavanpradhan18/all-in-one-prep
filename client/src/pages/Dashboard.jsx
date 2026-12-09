@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { MODULES } from '../constants'
+import NoticeBoard from '../components/NoticeBoard'
 
 const WEEKDAYS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun']
 
@@ -165,6 +166,8 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <NoticeBoard />
+
       <section className="section">
         <h2>Your practice sheet</h2>
         {a && (
@@ -255,6 +258,10 @@ export default function Dashboard() {
           </ul>
         </aside>
       </section>
+
+      <p className="small muted privacy-note">
+        Your college&apos;s placement cell can see your practice progress and your mock test and interview scores. <Link to="/profile">Keep your batch up to date</Link> so you see the right drives.
+      </p>
     </main>
   )
 }
