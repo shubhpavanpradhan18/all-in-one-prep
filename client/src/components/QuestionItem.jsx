@@ -15,7 +15,7 @@ const LETTERS = 'ABCDEFGH'
 // monospace block so spacing in the input is exact.
 const PROBLEM_LABELS = ['Input format:', 'Output format:', 'Constraints:']
 
-function ProblemText({ id, number, text }) {
+export function ProblemText({ id, number, text }) {
   const [title, ...blocks] = text.split('\n\n')
   return (
     <div className="q-text problem" id={id}>
@@ -47,7 +47,7 @@ function ProblemText({ id, number, text }) {
   )
 }
 
-function QuestionText({ id, number, question }) {
+export function QuestionText({ id, number, question }) {
   const text = question.questionText
   if (question.type === 'coding') return <ProblemText id={id} number={number} text={text} />
   const split = question.topic === 'Pseudocode' ? text.indexOf('\n\n') : -1

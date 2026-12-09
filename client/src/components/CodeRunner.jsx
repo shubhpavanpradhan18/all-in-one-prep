@@ -86,7 +86,7 @@ function RunResults({ data }) {
 }
 
 // The submit result reads like a marked answer sheet: one bubble per test.
-function SubmitResult({ data, question }) {
+function SubmitResult({ data, question, inTest }) {
   const accepted = data.verdict === 'Accepted'
   const f = data.failedTest
   return (
@@ -111,6 +111,7 @@ function SubmitResult({ data, question }) {
           <Output label="Your output" text={f.got} />
         </div>
       )}
+      {inTest && <p className="hint">Your best submission counts. Marks are shared out by tests passed.</p>}
       {f && !f.isSample && (
         <p className="hint">Hidden tests check edge cases the examples don&apos;t show. Think about empty, smallest and largest inputs, repeats and negative values.</p>
       )}
@@ -120,7 +121,7 @@ function SubmitResult({ data, question }) {
           <p>{data.explanation}</p>
         </details>
       )}
-      {question.module === 'dsa' && !question.templateId && DRILL_TOPICS.includes(question.topic) && (
+      {!inTest && question.module === 'dsa' && !question.templateId && DRILL_TOPICS.includes(question.topic) && (
         <p>
           <Link to={`/practice/dsa?set=drills&topic=${encodeURIComponent(question.topic)}`}>
             Practise more {question.topic.toLowerCase()} problems
@@ -131,11 +132,13 @@ function SubmitResult({ data, question }) {
   )
 }
 
-export default function CodeRunner({ question, onResult }) {
+// In a mock test, pass mockAttemptId: Submit then goes to the test (best
+// result counts, no approach shown) and the saved code is restored.
+export default function CodeRunner({ question, onResult, mockAttemptId, saved }) {
   const [info, setInfo] = useState(null)
-  const [language, setLanguage] = useState(savedLanguage)
+  const [language, setLanguage] = useState(saved?.language || savedLanguage)
   // Keep one draft per language so switching back never loses work.
-  const [drafts, setDrafts] = useState({})
+  const [drafts, setDrafts] = useState(saved?.code ? { [saved.language]: saved.code } : {})
   const [useCustom, setUseCustom] = useState(false)
   const [customInput, setCustomInput] = useState('')
   const [busy, setBusy] = useState('')
@@ -169,9 +172,11 @@ export default function CodeRunner({ question, onResult }) {
         setRunData(data)
       } else {
         setRunData(null)
-        const { data } = await api.post(`/questions/${id}/submit`, {
-          language, code, timeTakenSec: Math.round((Date.now() - shownAt.current) / 1000),
-        })
+        const { data } = mockAttemptId
+          ? await api.post(`/mock/attempts/${mockAttemptId}/code`, { questionId: id, language, code })
+          : await api.post(`/questions/${id}/submit`, {
+            language, code, timeTakenSec: Math.round((Date.now() - shownAt.current) / 1000),
+          })
         setSubmitData(data)
         onResult?.(data.verdict === 'Accepted')
       }
@@ -244,7 +249,7 @@ export default function CodeRunner({ question, onResult }) {
 
       {error && <div className="alert" role="alert" style={{ marginTop: '0.75rem' }}>{error}</div>}
       {runData && !busy && <RunResults data={runData} />}
-      {submitData && <SubmitResult data={submitData} question={question} />}
+      {submitData && <SubmitResult data={submitData} question={question} inTest={!!mockAttemptId} />}
     </div>
   )
 }

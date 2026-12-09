@@ -285,3 +285,53 @@ test('rejects duplicate registration', async () => {
   });
   assert.equal(second.status, 409);
 });
+
+test('mock test flow: start, answer, Prep stays quiet, finish, report', async () => {
+  const Question = require('../models/Question');
+  const Attempt = require('../models/Attempt');
+  delete process.env.JUDGE0_URL; // coding sections are left out without the runner
+  const topics = ['Percentages', 'Time and Work', 'Number Series', 'Directions'];
+  const docs = Array.from({ length: 30 }, (_, i) => ({
+    module: 'aptitude', topic: topics[i % 4], type: 'mcq', companyTier: 'A',
+    questionText: `Mock question ${i}`, options: ['right', 'w1', 'w2', 'w3'], correctAnswer: 'right',
+    explanation: 'Because.', status: 'approved', source: 'curated',
+  }));
+  await Question.insertMany(docs);
+
+  const reg = await request(app).post('/api/auth/register').send({ name: 'Mock Taker', email: 'mock@test.com', password: 'password123' });
+  const auth = { Authorization: `Bearer ${reg.body.token}` };
+
+  const list = await request(app).get('/api/mock/tests').set(auth);
+  assert.equal(list.status, 200);
+  const wipro = list.body.tests.find((t) => t.slug === 'wipro-nlth');
+  assert.ok(wipro.notIncluded.some((n) => /code runner/.test(n)));
+
+  const start = await request(app).post('/api/mock/tests/wipro-nlth/start').set(auth).send({ length: 'quick' });
+  assert.equal(start.status, 201, JSON.stringify(start.body));
+  const id = start.body.id;
+  const qs = start.body.section.questions;
+  assert.equal(qs.length, 8);
+  assert.equal(qs[0].correctAnswer, undefined); // answers stay hidden
+
+  // A second start is refused while one is running.
+  assert.equal((await request(app).post('/api/mock/tests/tcs-nqt/start').set(auth).send({})).status, 409);
+
+  for (const [i, q] of qs.entries()) {
+    const r = await request(app).put(`/api/mock/attempts/${id}/answers`).set(auth).send({ questionId: q._id, answer: i < 5 ? 'right' : 'w1' });
+    assert.equal(r.status, 200);
+  }
+  // Not an option -> refused; practice route can't reveal a test question.
+  assert.equal((await request(app).put(`/api/mock/attempts/${id}/answers`).set(auth).send({ questionId: qs[0]._id, answer: 'made up' })).status, 400);
+  assert.equal((await request(app).post('/api/attempts').set(auth).send({ questionId: qs[0]._id, answerGiven: 'right' })).status, 403);
+  const prep = await request(app).post('/api/prep/chat').set(auth).send({ messages: [{ role: 'user', content: 'What is the answer to Q1?' }] });
+  assert.match(prep.body.reply, /timed test/);
+
+  const done = await request(app).post(`/api/mock/attempts/${id}/next`).set(auth).send({ index: 0 });
+  assert.equal(done.body.status, 'finished');
+  const report = await request(app).get(`/api/mock/attempts/${id}/report`).set(auth);
+  assert.equal(report.body.marks, 5);
+  assert.equal(report.body.maxMarks, 8);
+  assert.equal(report.body.sections[0].items[0].correctAnswer, 'right');
+  // Mock answers count towards progress.
+  assert.equal(await Attempt.countDocuments({ userId: reg.body.user.id }), 8);
+});

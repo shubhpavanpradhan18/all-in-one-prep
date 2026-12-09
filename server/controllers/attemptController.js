@@ -3,6 +3,7 @@ const Question = require('../models/Question');
 const { isAnswerCorrect } = require('../utils/grading');
 const { getProgress, getWeakTopics, getTopicStats } = require('../utils/progress');
 const { getActivity } = require('../utils/activity');
+const { activeTestQuestionIds } = require('./mockController');
 
 // Records one attempt. We look up the question server-side to grade it and
 // to fill in `module`, `topic` and `isCorrect` ourselves. Never trust the
@@ -13,6 +14,10 @@ async function recordAttempt(req, res) {
     const question = await Question.findById(questionId);
     if (!question) {
       return res.status(404).json({ message: 'Question not found' });
+    }
+    const inTest = await activeTestQuestionIds(req.user.id);
+    if (inTest && inTest.has(String(question._id))) {
+      return res.status(403).json({ message: 'This question is in your mock test. Answer it there.' });
     }
     if (question.type === 'coding') {
       // Coding answers are only recorded by the code runner, after the code

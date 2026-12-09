@@ -176,3 +176,64 @@ test('computeStreaks: counts back from today, or yesterday if today is empty', (
   assert.deepEqual(computeStreaks([], '2026-12-10'), { current: 0, best: 0 });
   assert.deepEqual(computeStreaks(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'], '2027-01-01'), { current: 5, best: 5 });
 });
+
+// --- mock tests: timing and scoring ---
+const mock = require('../utils/mock');
+const blueprints = require('../utils/mockBlueprints');
+const { plan } = require('../controllers/mockController');
+
+function fakeAttempt(minutes, kinds) {
+  return {
+    status: 'active', current: 0,
+    sections: minutes.map((m, i) => ({ name: `S${i}`, kind: kinds?.[i] || 'mcq', minutes: m, questionIds: ['a', 'b'], answers: [] })),
+  };
+}
+const at = (min) => new Date(Date.UTC(2026, 11, 9, 10, 0) + min * 60000);
+
+test('mock: sections chain, and a student who walks away finds the test over', () => {
+  const t = fakeAttempt([10, 20, 5]);
+  mock.startSection(t.sections[0], at(0));
+  assert.deepEqual(mock.closeExpired(t, at(9)), { changed: false, done: false });
+  // 10 minutes and 3 seconds: still inside the grace period
+  assert.equal(mock.closeExpired(t, new Date(at(10).getTime() + 3000)).changed, false);
+  // Away for 31 minutes: sections 1 and 2 ran out, section 3 started at minute 30
+  const r = mock.closeExpired(t, at(31));
+  assert.equal(r.changed, true); assert.equal(t.current, 2);
+  assert.equal(t.sections[1].startedAt.getTime(), at(10).getTime());
+  assert.equal(t.sections[2].deadline.getTime(), at(35).getTime());
+  assert.ok(t.sections[0].timedOut && t.sections[1].timedOut);
+  assert.equal(mock.closeExpired(t, at(60)).done, true);
+});
+
+test('mock: finishing a section early starts the next one now', () => {
+  const t = fakeAttempt([10, 20]);
+  mock.startSection(t.sections[0], at(0));
+  assert.equal(mock.submitSection(t, at(4)).done, false);
+  assert.equal(t.sections[1].deadline.getTime(), at(24).getTime());
+  assert.equal(mock.submitSection(t, at(10)).done, true);
+});
+
+test('mock: scoring gives 1 per MCQ and up to 5 per coding problem by tests passed', () => {
+  const t = fakeAttempt([10, 30], ['mcq', 'coding']);
+  t.sections[0].answers = [{ questionId: 'a', answer: 'right' }, { questionId: 'b', answer: 'wrong' }];
+  t.sections[1].answers = [{ questionId: 'a', passed: 3, total: 4 }];
+  const qs = new Map([['a', { topic: 'Percentages', correctAnswer: 'right' }], ['b', { topic: 'Percentages', correctAnswer: 'right' }]]);
+  const s = mock.scoreAttempt(t, qs);
+  assert.equal(s.sections[0].marks, 1);
+  assert.equal(s.sections[1].marks, 3.8); // 5 × 3/4 = 3.75, shown to one decimal
+  assert.equal(s.maxMarks, 12);
+  assert.equal(s.sections[1].attempted, 1);
+});
+
+test('mock blueprints: every section has sizes for both lengths; quick is shorter', () => {
+  for (const bp of blueprints) {
+    for (const s of bp.sections) {
+      assert.ok(s.full.questions > 0 && s.full.minutes > 0, `${bp.slug} ${s.name}`);
+      assert.ok(s.quick.questions <= s.full.questions && s.quick.minutes < s.full.minutes, `${bp.slug} ${s.name}`);
+    }
+  }
+  // Without the code runner, coding sections are left out and explained.
+  const amazon = plan(blueprints.find((b) => b.slug === 'amazon-sde1'), 'full', false);
+  assert.equal(amazon.sections.length, 0);
+  assert.ok(amazon.notes.some((n) => /code runner/.test(n)));
+});

@@ -1,6 +1,7 @@
 const Question = require('../models/Question');
 const Attempt = require('../models/Attempt');
 const { LANGUAGES, judgeConfig, execute, judgeOne, summarise, clip } = require('../utils/judge');
+const { activeTestQuestionIds } = require('./mockController');
 
 const MAX_CODE_CHARS = 64 * 1024;
 const MAX_CUSTOM_INPUT_CHARS = 16 * 1024;
@@ -77,6 +78,12 @@ async function submitCode(req, res) {
     if (!ready) return;
     const { question, config } = ready;
     const { code, language, timeTakenSec } = req.body;
+    // The practice submit shows the approach, so it is off for problems in
+    // a running mock test.
+    const inTest = await activeTestQuestionIds(req.user.id);
+    if (inTest && inTest.has(String(question._id))) {
+      return res.status(403).json({ message: 'This problem is in your mock test. Submit it there.' });
+    }
 
     const raws = await execute({ code, language, inputs: question.testCases.map((t) => t.input), config });
     const summary = summarise(raws, question.testCases, question.sampleCount || 1);

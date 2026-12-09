@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { activeTestQuestionIds } = require('./mockController');
 const { chat } = require('../utils/llm');
 const { getProgress, getWeakTopics } = require('../utils/progress');
 const { buildPrepSystemPrompt, sanitizeHistory } = require('../utils/prepPrompt');
@@ -16,10 +17,9 @@ async function prepChat(req, res) {
 
     const context = req.body.context || {};
 
-    // No help during a timed test. Right now the frontend sets this flag.
-    // When mock tests are built, check for an active test attempt on the
-    // server instead, so the flag can't be faked.
-    if (context.inTimedTest) {
+    // No help during a timed test. The server checks for a running mock
+    // test itself, so this can't be switched off from the browser.
+    if (context.inTimedTest || await activeTestQuestionIds(req.user.id)) {
       return res.json({
         reply: "I can't help during a timed test. That keeps it a fair practice run. Good luck, and I'll be here when you finish!",
       });

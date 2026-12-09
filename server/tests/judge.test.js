@@ -19,6 +19,7 @@ const request = require('supertest');
 const { judgeConfig, outputsMatch, summarise } = require('../utils/judge');
 const Question = require('../models/Question');
 const Attempt = require('../models/Attempt');
+const MockAttempt = require('../models/MockAttempt');
 const app = require('../app');
 const seed = require('../seed/index');
 
@@ -93,6 +94,8 @@ test.before(async () => {
   Question.findOne = async (filter) => (filter._id === problemDoc._id && filter.type === 'coding' ? problemDoc : null);
   Question.findById = async (id) => (id === problemDoc._id ? problemDoc : null);
   Attempt.create = async (doc) => { recorded.push(doc); return doc; };
+  // No mock test running for this student.
+  MockAttempt.findOne = () => ({ select: async () => null });
 });
 test.after(() => { fake.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
