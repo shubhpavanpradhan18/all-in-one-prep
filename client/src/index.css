@@ -635,6 +635,16 @@ textarea { resize: vertical; }
 .tag-verified { border-color: var(--right); color: var(--right); }
 .q-text { font-size: var(--t-md); margin-bottom: 0.9rem; white-space: pre-wrap; }
 
+/* Reading comprehension: the passage reads like printed text on the sheet. */
+.passage-q { white-space: normal; }
+.passage-label { font-size: var(--t-sm); font-weight: 700; color: var(--ink-soft); margin: 0 0 0.4rem; }
+.passage {
+  margin: 0 0 0.9rem; padding: 0.9rem 1.1rem; max-width: 70ch;
+  background: var(--paper); border-left: 3px solid var(--graphite); border-radius: 0 8px 8px 0;
+  font-size: 1rem; line-height: 1.7; white-space: pre-wrap;
+}
+.passage-question { font-weight: 700; margin: 0; }
+
 /* The OMR bubbles */
 .options { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
 .option {

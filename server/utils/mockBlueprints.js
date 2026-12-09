@@ -5,8 +5,8 @@
 // in a short break.
 //
 // Sections the bank can't support yet (spoken English, essays, game-based
-// aptitude, reading comprehension) are listed in notIncluded so students
-// know what the mock leaves out.
+// aptitude) are listed in notIncluded so students know what the mock
+// leaves out.
 
 const QUANT = ['Speed and Distance', 'Number System', 'Time and Work', 'Interest', 'Percentages', 'Profit and Loss',
   'Averages', 'Permutations and Combinations', 'Probability', 'Ratio and Proportion', 'Ages', 'Mixtures', 'Clocks'];
@@ -14,13 +14,12 @@ const REASONING = ['Number Series', 'Letter Series', 'Coding-Decoding', 'Directi
   'Odd One Out', 'Blood Relations', 'Syllogism'];
 const PUZZLES = ['Seating Arrangement', 'Blood Relations', 'Directions', 'Coding-Decoding'];
 const VERBAL = ['Vocabulary', 'Idioms', 'Spelling', 'Sentence Completion', 'Error Spotting',
-  'Active and Passive Voice', 'Reported Speech', 'Para Jumbles', 'Formal Writing'];
+  'Active and Passive Voice', 'Reported Speech', 'Para Jumbles', 'Formal Writing', 'Reading Comprehension'];
 const CS = ['Pseudocode', 'Operating Systems', 'DBMS', 'Computer Networks', 'OOP'];
 const EASY_CODING = ['Arrays', 'Strings', 'Hashing', 'Two Pointers', 'Sliding Window', 'Greedy', 'Stack', 'Sorting'];
 const PRODUCT_CODING = ['Arrays', 'Hashing', 'Sliding Window', 'Two Pointers', 'Heap', 'Trees', 'Graphs',
   'Dynamic Programming', 'Greedy', 'Intervals', 'Binary Search'];
 
-const RC_NOTE = 'Reading comprehension passages: not in the question bank yet.';
 
 const mcq = (name, module, topics, full, quick, tiers) => ({ name, kind: 'mcq', module, topics, tiers, full, quick });
 const coding = (name, topics, tiers, full, quick) => ({ name, kind: 'coding', module: 'dsa', topics, tiers, full, quick });
@@ -37,7 +36,7 @@ module.exports = [
       mcq('Advanced Quantitative and Reasoning', 'aptitude', [...QUANT, ...REASONING], size(15, 25), size(5, 9), ['B', 'C', 'D']),
       coding('Advanced Coding', EASY_CODING, ['A', 'B'], size(2, 90), size(1, 30)),
     ],
-    notIncluded: [RC_NOTE],
+    notIncluded: [],
   },
   {
     slug: 'infosys', company: 'Infosys', testName: 'Infosys online test', tier: 'A',
@@ -50,7 +49,7 @@ module.exports = [
       mcq('Puzzle Solving', 'aptitude', PUZZLES, size(4, 10), size(2, 5)),
       coding('Coding (SP and DSE tracks)', [...EASY_CODING, 'Dynamic Programming'], ['B', 'C'], size(3, 180), size(1, 45)),
     ],
-    notIncluded: [RC_NOTE],
+    notIncluded: [],
     sizeNote: 'Infosys does not publish section sizes; these are typical sizes from candidate reports.',
   },
   {
@@ -61,7 +60,7 @@ module.exports = [
       mcq('Technical Assessment', 'cs_fundamentals', CS, size(45, 45), size(12, 12)),
       coding('Coding Assessment', EASY_CODING, ['A', 'B'], size(2, 45), size(1, 25)),
     ],
-    notIncluded: ['Communication assessment: spoken English, not on the platform yet.', RC_NOTE],
+    notIncluded: ['Communication assessment: spoken English, not on the platform yet.'],
   },
   {
     slug: 'wipro-nlth', company: 'Wipro', testName: 'Wipro NLTH', tier: 'A',
@@ -92,7 +91,7 @@ module.exports = [
       coding('Coding (Senior Analyst track)', EASY_CODING, ['A', 'B'], size(2, 45), size(1, 25)),
     ],
     notIncluded: ['Game-based aptitude: interactive puzzles. The reasoning section is the closest practice here.',
-      'Behavioural profiling.', RC_NOTE],
+      'Behavioural profiling.'],
   },
   {
     slug: 'amazon-sde1', company: 'Amazon', testName: 'Amazon SDE-1 online assessment', tier: 'D',

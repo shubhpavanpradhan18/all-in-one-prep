@@ -47,9 +47,25 @@ export function ProblemText({ id, number, text }) {
   )
 }
 
+// Reading comprehension: instruction, passage, then the question itself.
+function PassageText({ id, number, text }) {
+  const at = text.indexOf('\n\nQuestion: ')
+  const head = text.slice(0, at)
+  const [instruction, ...rest] = head.split('\n\n')
+  return (
+    <div className="q-text passage-q" id={id}>
+      <span className="visually-hidden">Question {number}: </span>
+      <p className="passage-label">{instruction}</p>
+      <blockquote className="passage">{rest.join('\n\n')}</blockquote>
+      <p className="passage-question">{text.slice(at + '\n\nQuestion: '.length)}</p>
+    </div>
+  )
+}
+
 export function QuestionText({ id, number, question }) {
   const text = question.questionText
   if (question.type === 'coding') return <ProblemText id={id} number={number} text={text} />
+  if (question.topic === 'Reading Comprehension' && text.includes('\n\nQuestion: ')) return <PassageText id={id} number={number} text={text} />
   const split = question.topic === 'Pseudocode' ? text.indexOf('\n\n') : -1
   return (
     <div className="q-text" id={id}>

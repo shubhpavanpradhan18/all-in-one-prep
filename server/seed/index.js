@@ -4,6 +4,7 @@
 
 const handWritten = [
   ...require('./questions/aptitude'),
+  ...require('./questions/readingComprehension'),
   ...require('./questions/csFundamentals'),
   ...require('./questions/dsa'),
   ...require('./questions/dsaBatch1'),

@@ -49,6 +49,13 @@ async function pickQuestions(section, userId, tried) {
     const rows = await Question.aggregate([{ $match: { ...match, _id: { ...(match._id || {}), $nin: [...(match._id?.$nin || []), ...picked] } } }, { $sample: { size: need } }, { $project: { _id: 1 } }]);
     for (const r of rows) if (!seen.has(String(r._id))) { seen.add(String(r._id)); picked.push(r._id); }
   }
+  // Questions on the same reading passage sit together, after the others,
+  // as in the real tests.
+  if (section.topics?.includes('Reading Comprehension') && picked.length > 1) {
+    const info = await Question.find({ _id: { $in: picked } }).select('topic subtopic');
+    const key = new Map(info.map((d) => [String(d._id), d.topic === 'Reading Comprehension' ? `1|${d.subtopic}` : '0|']));
+    picked.sort((a, b) => key.get(String(a)).localeCompare(key.get(String(b))));
+  }
   return picked;
 }
 
