@@ -94,7 +94,8 @@ function studentRow(user, { attempts, mocks, interviews, comms = new Map() }, no
   };
 }
 
-// CSV with a header row. Cells that start with = + - @ are prefixed with a
+// CSV with a header row. Cells that start with = + - @ (or a tab or
+// carriage return) are prefixed with a
 // quote so a spreadsheet never runs them as formulas.
 function toCsv(rows) {
   const cols = [
@@ -109,7 +110,7 @@ function toCsv(rows) {
   ];
   const cell = (v) => {
     let s = String(v ?? '');
-    if (/^[=+\-@]/.test(s)) s = `'${s}`;
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [cols.map((c) => cell(c[0])).join(','), ...rows.map((r) => cols.map((c) => cell(c[1](r))).join(','))].join('\n');

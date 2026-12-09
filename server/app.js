@@ -52,6 +52,9 @@ app.use((req, res, next) => {
 // Photos arrive as data URLs, so this one route accepts a larger body.
 app.use('/api/auth/me/photo', express.json({ limit: '450kb' }));
 app.use(express.json());
+// Express 5 leaves req.body undefined when a request has no JSON body.
+// Handlers read fields from it, so give them an empty object instead.
+app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 

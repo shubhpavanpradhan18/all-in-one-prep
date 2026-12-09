@@ -34,7 +34,20 @@ api.interceptors.request.use((config) => {
 // If the token has expired or is invalid, the server answers 401. Clear the
 // stale login and send the student back to the login page.
 api.interceptors.response.use(
-  (res) => { if (res.config?.countsForWake) settled(); return res },
+  (res) => {
+    if (res.config?.countsForWake) settled()
+    // A web page where data was expected means the request reached the
+    // website instead of the server (usually VITE_API_URL is missing or
+    // wrong after deploying). Treat it as an error so pages show a message
+    // instead of breaking on data they can't read.
+    if (res.config?.responseType !== 'blob' && /text\/html/i.test(res.headers?.['content-type'] || '')) {
+      const err = new Error('Expected data from the server but got a web page.')
+      err.config = res.config
+      err.response = { status: 502, data: { message: "The app can't reach its server right now. If this keeps happening, tell the admin." } }
+      return Promise.reject(err)
+    }
+    return res
+  },
   (err) => {
     if (err.config?.countsForWake) settled()
     const isAuthCall = err.config?.url?.startsWith('/auth/')

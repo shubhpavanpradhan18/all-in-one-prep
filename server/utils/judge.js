@@ -17,6 +17,9 @@ const LANGUAGES = {
   javascript: { id: 63, name: 'JavaScript (Node.js)', timeLimit: 3 },
 };
 
+// True only for the keys above, never for inherited names like "constructor".
+const isLanguage = (key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(LANGUAGES, key);
+
 const MEMORY_LIMIT_KB = 256000;
 const BATCH_SIZE = 20; // Judge0's default limit for one batch request
 const MAX_SHOWN = 2000; // characters of output or errors sent back to the student
@@ -135,4 +138,4 @@ function summarise(raws, tests, sampleCount) {
   return summary;
 }
 
-module.exports = { LANGUAGES, judgeConfig, execute, judgeOne, summarise, outputsMatch, normalise, clip };
+module.exports = { LANGUAGES, isLanguage, judgeConfig, execute, judgeOne, summarise, outputsMatch, normalise, clip };

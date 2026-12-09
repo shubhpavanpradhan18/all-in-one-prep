@@ -7,6 +7,7 @@ const EMPTY_QUESTION = {
   module: 'aptitude', topic: '', subtopic: '', type: 'mcq', companyTier: 'A',
   companyTags: '', questionText: '', options: ['', '', '', ''], correctIndex: 0,
   explanation: '', codeTemplate: '', source: 'curated',
+  testCases: [{ input: '', expectedOutput: '' }],
 }
 
 const EMPTY_VIDEO = {
@@ -54,14 +55,22 @@ function QuestionForm() {
     setF({ ...f, options })
   }
 
+  function setTest(i, key, value) {
+    setF({ ...f, testCases: f.testCases.map((t, j) => (j === i ? { ...t, [key]: value } : t)) })
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setMessage('')
     const options = f.options.map((o) => o.trim())
+    const tests = f.testCases.filter((t) => t.input.trim() || t.expectedOutput.trim())
     if (f.type === 'mcq') {
       if (options.filter(Boolean).length < 2) return setError('Add at least two answer options.')
       if (!options[f.correctIndex]) return setError('The option marked correct is empty.')
+      if (new Set(options.filter(Boolean)).size !== options.filter(Boolean).length) return setError('Two options are the same. Make each one different.')
+    } else if (!tests.length || tests.some((t) => !t.expectedOutput.trim())) {
+      return setError('Add at least one test case, each with the expected output.')
     }
     setBusy(true)
     try {
@@ -77,6 +86,7 @@ function QuestionForm() {
         correctAnswer: f.type === 'mcq' ? options[f.correctIndex] : undefined,
         explanation: f.explanation.trim() || undefined,
         codeTemplate: f.type === 'coding' ? f.codeTemplate : undefined,
+        testCases: f.type === 'coding' ? tests : undefined,
         source: f.source,
       })
       setMessage('Question submitted. It goes live once an admin approves it.')
@@ -150,10 +160,41 @@ function QuestionForm() {
           ))}
         </fieldset>
       ) : (
-        <div className="field">
-          <label htmlFor="q-template">Starter code (optional)</label>
-          <textarea id="q-template" className="code-area" spellCheck={false} value={f.codeTemplate} onChange={set('codeTemplate')} />
-        </div>
+        <>
+          <div className="field">
+            <label htmlFor="q-template">Starter code (optional)</label>
+            <textarea id="q-template" className="code-area" spellCheck={false} value={f.codeTemplate} onChange={set('codeTemplate')} />
+          </div>
+          <fieldset className="field" style={{ border: 'none', padding: 0 }}>
+            <legend style={{ fontWeight: 700, fontSize: 'var(--t-sm)', marginBottom: '0.4rem' }}>
+              Test cases
+            </legend>
+            <span className="hint" style={{ display: 'block', marginBottom: '0.5rem' }}>
+              The first test is shown to students as the example. The rest stay hidden and are used to check submissions.
+            </span>
+            {f.testCases.map((t, i) => (
+              <div key={i} className="field-row" style={{ alignItems: 'flex-end' }}>
+                <div className="field">
+                  <label htmlFor={`t-in-${i}`}>Test {i + 1} input</label>
+                  <textarea id={`t-in-${i}`} className="code-area" rows={3} spellCheck={false} value={t.input} onChange={(e) => setTest(i, 'input', e.target.value)} />
+                </div>
+                <div className="field">
+                  <label htmlFor={`t-out-${i}`}>Expected output</label>
+                  <textarea id={`t-out-${i}`} className="code-area" rows={3} spellCheck={false} value={t.expectedOutput} onChange={(e) => setTest(i, 'expectedOutput', e.target.value)} />
+                </div>
+                {f.testCases.length > 1 && (
+                  <button type="button" className="btn btn-ghost" style={{ marginBottom: '1rem' }}
+                    onClick={() => setF({ ...f, testCases: f.testCases.filter((_, j) => j !== i) })}>Remove</button>
+                )}
+              </div>
+            ))}
+            {f.testCases.length < 20 && (
+              <button type="button" className="btn btn-ghost" onClick={() => setF({ ...f, testCases: [...f.testCases, { input: '', expectedOutput: '' }] })}>
+                Add a test case
+              </button>
+            )}
+          </fieldset>
+        </>
       )}
 
       <div className="field">

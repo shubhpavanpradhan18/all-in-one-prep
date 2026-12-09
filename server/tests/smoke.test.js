@@ -414,3 +414,47 @@ test('profile: save details, upload a photo, and who can see it', async () => {
   await request(app).delete('/api/auth/me/photo').set(auth(reg.token));
   assert.equal((await request(app).get(`/api/users/${reg.user.id}/photo`).set(auth(reg.token))).status, 404);
 });
+
+test('bug-hunt fixes hold against a real database', async () => {
+  const Question = require('../models/Question');
+  const Attempt = require('../models/Attempt');
+  const MockAttempt = require('../models/MockAttempt');
+  delete process.env.JUDGE0_URL;
+
+  const reg = await request(app).post('/api/auth/register').send({ name: 'Edge Case', email: ' Edge@Test.com ', password: 'password123' });
+  assert.equal(reg.status, 201);
+  assert.equal(reg.body.user.email, 'edge@test.com'); // spaces and capitals cleaned
+  const auth = { Authorization: `Bearer ${reg.body.token}` };
+  assert.equal((await request(app).post('/api/auth/login').send({ email: 'EDGE@test.com', password: 'password123' })).status, 200);
+
+  // A pending question can't be answered (its answer would leak).
+  const pending = await Question.create({ module: 'aptitude', topic: 'Edge', type: 'mcq', companyTier: 'A', questionText: 'Pending?', options: ['a', 'b'], correctAnswer: 'a', source: 'curated', createdBy: reg.body.user.id });
+  assert.equal((await request(app).post('/api/attempts').set(auth).send({ questionId: pending._id, answerGiven: 'a' })).status, 404);
+
+  // Roles take effect at once, without signing in again.
+  assert.equal((await request(app).post('/api/questions').set(auth).send({})).status, 403);
+  await User.findByIdAndUpdate(reg.body.user.id, { role: 'contributor' });
+  const bad = await request(app).post('/api/questions').set(auth).send({ module: 'aptitude', topic: 'X', type: 'mcq', companyTier: 'A', questionText: 'Q', options: ['1', '2'], correctAnswer: '3' });
+  assert.equal(bad.status, 400);
+  await User.findByIdAndUpdate(reg.body.user.id, { role: 'student' });
+  assert.equal((await request(app).post('/api/questions').set(auth).send({})).status, 403);
+
+  // Two quick clicks on Start make one test, not two.
+  const starts = await Promise.all([1, 2].map(() => request(app).post('/api/mock/tests/wipro-nlth/start').set(auth).send({ length: 'quick' })));
+  assert.deepEqual(starts.map((r) => r.status).sort(), [201, 409]);
+  assert.equal(await MockAttempt.countDocuments({ userId: reg.body.user.id, status: 'active' }), 1);
+  const st = starts.find((r) => r.status === 201).body;
+  for (const q of st.section.questions) await request(app).put(`/api/mock/attempts/${st.id}/answers`).set(auth).send({ questionId: q._id, answer: 'right' });
+
+  // Ending and loading the report at the same moment records answers once.
+  const before = await Attempt.countDocuments({ userId: reg.body.user.id });
+  await Promise.all([
+    request(app).post(`/api/mock/attempts/${st.id}/end`).set(auth),
+    request(app).post(`/api/mock/attempts/${st.id}/end`).set(auth),
+    request(app).get(`/api/mock/attempts/${st.id}`).set(auth),
+  ]);
+  assert.equal(await Attempt.countDocuments({ userId: reg.body.user.id }) - before, st.section.questions.length);
+  const report = await request(app).get(`/api/mock/attempts/${st.id}/report`).set(auth);
+  assert.equal(report.status, 200);
+  assert.equal(report.body.marks, st.section.questions.length);
+});

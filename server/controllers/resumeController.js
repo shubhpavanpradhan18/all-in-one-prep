@@ -43,13 +43,46 @@ function buildResumePrompt(resumeText, targetRole, companyTier) {
   ];
 }
 
+// The AI's reply is shaped into exactly what the page shows, whatever it
+// returned: strings stay strings, lists stay lists, the score is 0-100.
+// Anything else (an object where text was expected, a missing list) would
+// otherwise break the report page.
+const txt = (v, n = 600) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+const list = (v, n = 10) => (Array.isArray(v) ? v : []).slice(0, n);
+function cleanResumeFeedback(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const score = Math.round(Number(raw.overallScore));
+  const fb = {
+    overallScore: Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : null,
+    summary: txt(raw.summary, 800),
+    roleFit: txt(raw.roleFit, 800),
+    strengths: list(raw.strengths).map((x) => txt(x, 300)).filter(Boolean),
+    improvements: list(raw.improvements, 12)
+      .map((x) => (typeof x === 'string' ? { section: 'General', issue: txt(x, 300), suggestion: '' } : { section: txt(x?.section, 60) || 'General', issue: txt(x?.issue, 300), suggestion: txt(x?.suggestion, 300) }))
+      .filter((x) => x.issue || x.suggestion),
+    missingKeywords: [...new Set(list(raw.missingKeywords, 20).map((x) => txt(x, 40)).filter(Boolean))],
+  };
+  if (fb.overallScore === null && !fb.summary && !fb.strengths.length && !fb.improvements.length) return null;
+  if (fb.overallScore === null) fb.overallScore = 0;
+  return fb;
+}
+
 async function checkResume(req, res) {
   try {
     if (!req.file) {
       return res.status(400).json({ message: 'Upload a PDF in the "resume" field' });
     }
 
-    const text = await extractPdfText(req.file.buffer);
+    // The browser's file type can be wrong; a real PDF starts with "%PDF".
+    if (req.file.buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
+      return res.status(422).json({ message: 'That file is not a valid PDF. Export your resume as a PDF and try again.' });
+    }
+    let text;
+    try {
+      text = await extractPdfText(req.file.buffer);
+    } catch {
+      return res.status(422).json({ message: 'This PDF could not be read. It may be damaged or password-protected. Export it again and retry.' });
+    }
 
     // Scanned/image-only PDFs have almost no extractable text.
     if (text.trim().split(/\s+/).length < 50) {
@@ -60,7 +93,8 @@ async function checkResume(req, res) {
     }
 
     const rules = checkResumeText(text);
-    const { targetRole, companyTier } = req.body;
+    const targetRole = txt(req.body?.targetRole, 100);
+    const companyTier = req.body?.companyTier;
 
     // AI feedback is a bonus layer. If it fails or isn't configured, the
     // student still gets the rule checks instead of an error page.
@@ -68,9 +102,10 @@ async function checkResume(req, res) {
     let aiError = null;
     try {
       const reply = await chat(buildResumePrompt(text, targetRole, companyTier), { json: true, maxTokens: 1200 });
-      aiFeedback = parseJsonReply(reply);
+      aiFeedback = cleanResumeFeedback(parseJsonReply(reply));
+      if (!aiFeedback) aiError = 'The AI reply could not be read.';
     } catch (err) {
-      aiError = err.message;
+      aiError = err.status === 503 ? 'AI feedback is not set up on this server.' : 'AI feedback is unavailable right now.';
     }
 
     // The file buffer is dropped when this request ends. Nothing is saved.
@@ -80,4 +115,4 @@ async function checkResume(req, res) {
   }
 }
 
-module.exports = { checkResume, buildResumePrompt, extractPdfText };
+module.exports = { checkResume, buildResumePrompt, extractPdfText, cleanResumeFeedback };

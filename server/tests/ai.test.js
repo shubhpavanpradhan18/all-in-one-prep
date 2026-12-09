@@ -178,7 +178,7 @@ test('resume route: still returns rule checks when AI is not configured', async 
   assert.equal(res.status, 200);
   assert.ok(res.body.rules.checks.length > 0);
   assert.equal(res.body.aiFeedback, null);
-  assert.match(res.body.aiError, /not configured/);
+  assert.match(res.body.aiError, /not set up/);
 });
 
 test('resume route: returns structured AI feedback when the provider replies', async () => {

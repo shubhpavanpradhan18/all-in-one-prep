@@ -3,7 +3,7 @@ const MockAttempt = require('../models/MockAttempt');
 const Question = require('../models/Question');
 const Attempt = require('../models/Attempt');
 const blueprints = require('../utils/mockBlueprints');
-const { judgeConfig, execute, summarise, LANGUAGES } = require('../utils/judge');
+const { judgeConfig, execute, summarise, isLanguage } = require('../utils/judge');
 const { GRACE_MS, startSection, isOpen, closeExpired, submitSection, endTest, answerFor, scoreAttempt } = require('../utils/mock');
 
 const MAX_CODE_CHARS = 64 * 1024;
@@ -11,7 +11,8 @@ const MAX_CODE_CHARS = 64 * 1024;
 // Saves to one attempt run one at a time, so two quick answer clicks can't
 // overwrite each other. One server process is enough for a college.
 const locks = new Map();
-function withLock(id, fn) {
+function withLock(rawId, fn) {
+  const id = String(rawId).toLowerCase();
   const prev = locks.get(id) || Promise.resolve();
   const run = prev.then(fn, fn);
   const tail = run.catch(() => {});
@@ -20,6 +21,7 @@ function withLock(id, fn) {
   return run;
 }
 
+const pctOf = (r) => (r.maxMarks ? Math.round((r.marks / r.maxMarks) * 100) : 0);
 const blueprintFor = (slug) => blueprints.find((b) => b.slug === slug);
 const oid = (id) => new mongoose.Types.ObjectId(id);
 
@@ -66,11 +68,18 @@ async function finish(attempt) {
   const questions = await Question.find({ _id: { $in: ids } }).select('module topic type correctAnswer');
   const byId = new Map(questions.map((q) => [String(q._id), q]));
   const score = scoreAttempt(attempt, byId);
-  attempt.status = 'finished';
   attempt.finishedAt = attempt.finishedAt || new Date();
+  // Only one request may finish a test. The update matches only while the
+  // stored test is still active, so a second request arriving at the same
+  // moment changes nothing and doesn't record the answers twice.
+  const result = await MockAttempt.updateOne(
+    { _id: attempt._id, status: 'active' },
+    { $set: { status: 'finished', finishedAt: attempt.finishedAt, marks: score.marks, maxMarks: score.maxMarks, current: attempt.current, sections: attempt.sections } }
+  );
+  attempt.status = 'finished';
   attempt.marks = score.marks;
   attempt.maxMarks = score.maxMarks;
-  await attempt.save();
+  if (!result.modifiedCount) return;
   const records = [];
   for (const s of attempt.sections) {
     for (const a of s.answers) {
@@ -102,12 +111,16 @@ async function loadOwn(req, res) {
 
 // The student's unfinished test, if any (closing it if its time ran out).
 async function findActive(userId) {
-  const attempt = await MockAttempt.findOne({ userId, status: 'active' });
-  if (!attempt) return null;
-  const { changed, done } = closeExpired(attempt, new Date());
-  if (done) { await finish(attempt); return null; }
-  if (changed) await attempt.save();
-  return attempt;
+  const found = await MockAttempt.findOne({ userId, status: 'active' }).select('_id');
+  if (!found) return null;
+  return withLock(found._id, async () => {
+    const attempt = await MockAttempt.findOne({ _id: found._id, status: 'active' });
+    if (!attempt) return null;
+    const { changed, done } = closeExpired(attempt, new Date());
+    if (done) { await finish(attempt); return null; }
+    if (changed) await attempt.save();
+    return attempt;
+  });
 }
 
 // What the test screen needs: the current section's questions without
@@ -156,8 +169,8 @@ async function listTests(req, res) {
           notIncluded: plan(bp, 'full', judgeOn).notes, lengths,
           runnable: lengths.full.sections.length > 0,
           attempts: mine.length,
-          lastPct: mine[0] ? Math.round((mine[0].marks / mine[0].maxMarks) * 100) : null,
-          bestPct: mine.length ? Math.max(...mine.map((h) => Math.round((h.marks / h.maxMarks) * 100))) : null,
+          lastPct: mine[0] ? pctOf(mine[0]) : null,
+          bestPct: mine.length ? Math.max(...mine.map(pctOf)) : null,
         };
       }),
     });
@@ -167,7 +180,11 @@ async function listTests(req, res) {
 }
 
 // POST /api/mock/tests/:slug/start  { length: 'full' | 'quick' }
-async function startTest(req, res) {
+function startTest(req, res) {
+  // Two quick clicks on Start must not create two running tests.
+  return withLock(`start:${req.user.id}`, () => startTestNow(req, res));
+}
+async function startTestNow(req, res) {
   try {
     const bp = blueprintFor(req.params.slug);
     if (!bp) return res.status(404).json({ message: 'Mock test not found.' });
@@ -195,7 +212,10 @@ async function startTest(req, res) {
 }
 
 // GET /api/mock/attempts/:id
-async function getAttempt(req, res) {
+function getAttempt(req, res) {
+  return withLock(req.params.id, () => getAttemptNow(req, res));
+}
+async function getAttemptNow(req, res) {
   try {
     const attempt = await loadOwn(req, res);
     if (attempt) res.json(await stateOf(attempt));
@@ -248,18 +268,20 @@ async function submitMockCode(req, res) {
     const config = judgeConfig();
     if (!config) return res.status(503).json({ message: "Code running isn't set up on this server yet." });
     const { questionId, language, code } = req.body || {};
-    if (!LANGUAGES[language]) return res.status(400).json({ message: 'Choose a language.' });
+    if (!isLanguage(language)) return res.status(400).json({ message: 'Choose a language.' });
     if (typeof code !== 'string' || !code.trim() || code.length > MAX_CODE_CHARS) return res.status(400).json({ message: 'Write some code first (up to 64 KB).' });
-    const attempt = await loadOwn(req, res);
+    const attempt = await withLock(req.params.id, () => loadOwn(req, res));
     if (!attempt) return;
     if (!openQuestion(attempt, questionId, 'coding', res)) return;
 
     const q = await Question.findById(questionId).select('testCases sampleCount');
+    if (!q || !q.testCases?.length) return res.status(404).json({ message: 'This problem is no longer available.' });
     const raws = await execute({ code, language, inputs: q.testCases.map((t) => t.input), config });
     const summary = summarise(raws, q.testCases, q.sampleCount || 1);
 
     await withLock(req.params.id, async () => {
       const fresh = await MockAttempt.findById(attempt._id);
+      if (!fresh || fresh.status !== 'active') return; // the test ended while the code ran
       const s = fresh.sections[fresh.current];
       if (!s || !s.questionIds.some((id) => String(id) === String(questionId))) return; // section closed meanwhile
       let a = answerFor(s, questionId);
@@ -309,7 +331,10 @@ function endAttempt(req, res) {
 }
 
 // GET /api/mock/attempts/:id/report
-async function getReport(req, res) {
+function getReport(req, res) {
+  return withLock(req.params.id, () => getReportNow(req, res));
+}
+async function getReportNow(req, res) {
   try {
     const attempt = await loadOwn(req, res);
     if (!attempt) return;
@@ -322,7 +347,7 @@ async function getReport(req, res) {
     res.json({
       id: attempt._id, slug: attempt.slug, company: attempt.company, testName: attempt.testName, length: attempt.length,
       startedAt: attempt.startedAt, finishedAt: attempt.finishedAt, notIncluded: attempt.notIncluded, ...score,
-      previous: previous.map((p) => ({ pct: Math.round((p.marks / p.maxMarks) * 100), finishedAt: p.finishedAt, length: p.length })),
+      previous: previous.map((p) => ({ pct: pctOf(p), finishedAt: p.finishedAt, length: p.length })),
     });
   } catch (err) {
     res.status(500).json({ message: 'Could not load the report', error: err.message });
@@ -356,5 +381,5 @@ async function activeTestQuestionIds(userId) {
 
 module.exports = {
   listTests, startTest, getAttempt, saveAnswer, submitMockCode, nextSection, endAttempt, getReport, listAttempts,
-  activeTestQuestionIds, plan, withLock,
+  activeTestQuestionIds, plan, withLock, finish,
 };

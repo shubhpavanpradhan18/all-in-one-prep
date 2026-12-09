@@ -79,10 +79,13 @@ export default function MockExam() {
   const timeUp = section && remaining <= 0
 
   // When time runs out, wait for the server to close the section, then reload.
+  // If the server hasn't closed it yet (a slow network or a clock a little
+  // off), keep checking every few seconds rather than waiting forever.
   useEffect(() => {
     if (!timeUp) return undefined
-    const t = setTimeout(refresh, Math.max(0, GRACE_MS + remaining))
-    return () => clearTimeout(t)
+    let again
+    const t = setTimeout(() => { refresh(); again = setInterval(refresh, 4000) }, Math.max(0, GRACE_MS + remaining))
+    return () => { clearTimeout(t); clearInterval(again) }
   }, [timeUp, refresh]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const question = section?.questions[qi]

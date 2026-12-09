@@ -2,7 +2,9 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const requireAuth = require('../middleware/auth');
-const requireRole = require('../middleware/requireRole');
+// Roles are read from the database on each request, so a promotion works
+// at once and a removed admin loses access at once (not when the token expires).
+const requireRole = require('../middleware/requireCurrentRole');
 const {
   listQuestions,
   listTopics,

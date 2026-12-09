@@ -1,6 +1,7 @@
+const mongoose = require('mongoose');
 const Question = require('../models/Question');
 const Attempt = require('../models/Attempt');
-const { LANGUAGES, judgeConfig, execute, judgeOne, summarise, clip } = require('../utils/judge');
+const { LANGUAGES, isLanguage, judgeConfig, execute, judgeOne, summarise, clip } = require('../utils/judge');
 const { activeTestQuestionIds } = require('./mockController');
 
 const MAX_CODE_CHARS = 64 * 1024;
@@ -15,7 +16,7 @@ async function prepare(req, res) {
     return null;
   }
   const { code, language } = req.body || {};
-  if (!LANGUAGES[language]) {
+  if (!isLanguage(language)) {
     res.status(400).json({ message: `Choose one of: ${Object.values(LANGUAGES).map((l) => l.name).join(', ')}.` });
     return null;
   }
@@ -27,12 +28,20 @@ async function prepare(req, res) {
     res.status(400).json({ message: 'Your code is longer than 64 KB. Trim it down and try again.' });
     return null;
   }
-  const question = await Question.findOne({ _id: req.params.id, status: 'approved', type: 'coding' });
+  const question = mongoose.isValidObjectId(req.params.id)
+    ? await Question.findOne({ _id: req.params.id, status: 'approved', type: 'coding' })
+    : null;
   if (!question || !question.testCases?.length) {
     res.status(404).json({ message: 'Coding problem not found.' });
     return null;
   }
   return { question, config };
+}
+
+// Seconds spent on a question, as sent by the browser: kept only when sensible.
+function cleanSeconds(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 && n <= 24 * 3600 ? Math.round(n) : undefined;
 }
 
 function failed(res, err) {
@@ -95,7 +104,7 @@ async function submitCode(req, res) {
       topic: question.topic,
       answerGiven: `[${language}]\n${code}`,
       isCorrect: summary.verdict === 'Accepted',
-      timeTakenSec: Number.isFinite(timeTakenSec) ? timeTakenSec : undefined,
+      timeTakenSec: cleanSeconds(timeTakenSec),
     });
 
     res.json({ ...summary, explanation: question.explanation });
@@ -113,4 +122,4 @@ function listLanguages(req, res) {
   });
 }
 
-module.exports = { runCode, submitCode, listLanguages };
+module.exports = { runCode, submitCode, listLanguages, cleanSeconds };

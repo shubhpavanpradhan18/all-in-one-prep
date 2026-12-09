@@ -59,7 +59,9 @@ async function getOptions(req, res) {
 }
 
 // POST /api/interviews  { type, length, company, background }
-async function startInterview(req, res) {
+// Two quick clicks on Start must not open two interviews.
+function startInterview(req, res) { return withLock(`interview-start:${req.user.id}`, () => startInterviewNow(req, res)); }
+async function startInterviewNow(req, res) {
   try {
     if (!aiOn()) return res.status(503).json({ message: "Mock interviews need the AI service, which isn't set up on this server yet." });
     const { type, length = 'standard', company, background } = req.body || {};

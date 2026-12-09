@@ -6,7 +6,7 @@ const CommPractice = require('../models/CommPractice');
 const User = require('../models/User');
 const { chat, parseJsonReply } = require('../utils/llm');
 const C = require('../utils/communication');
-const { activeTestQuestionIds } = require('./mockController');
+const { activeTestQuestionIds, withLock } = require('./mockController');
 
 const aiOn = () => !!(process.env.LLM_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL);
 const BANKS = { jam: C.JAM_TOPICS, email: C.EMAIL_TASKS, gd: C.GD_TOPICS };
@@ -102,7 +102,8 @@ async function participantsSpeak(p, studentName) {
 }
 
 // POST /api/communication/gd  { taskIndex, studentStarts }
-async function startGd(req, res) {
+function startGd(req, res) { return withLock(`gd-start:${req.user.id}`, () => startGdNow(req, res)); }
+async function startGdNow(req, res) {
   try {
     if (await inTest(req, res)) return;
     if (!aiOn()) return res.status(503).json({ message: AI_DOWN });
@@ -133,7 +134,9 @@ async function loadOwnGd(req, res) {
 }
 
 // POST /api/communication/gd/:id/say  { text }
-async function sayGd(req, res) {
+// One turn at a time per discussion, so a double click can't add two turns.
+function sayGd(req, res) { return withLock(`gd:${req.params.id}`, () => sayGdNow(req, res)); }
+async function sayGdNow(req, res) {
   try {
     if (await inTest(req, res)) return;
     const p = await loadOwnGd(req, res); if (!p) return;
@@ -150,7 +153,8 @@ async function sayGd(req, res) {
 }
 
 // POST /api/communication/gd/:id/finish
-async function finishGd(req, res) {
+function finishGd(req, res) { return withLock(`gd:${req.params.id}`, () => finishGdNow(req, res)); }
+async function finishGdNow(req, res) {
   try {
     const p = await loadOwnGd(req, res); if (!p) return;
     if (p.report) return res.json(gdView(p));

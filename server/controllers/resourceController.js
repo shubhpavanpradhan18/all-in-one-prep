@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Resource = require('../models/Resource');
 
 async function listResources(req, res) {
@@ -63,6 +64,7 @@ async function reviewResource(req, res) {
     if (!['approved', 'rejected'].includes(decision)) {
       return res.status(400).json({ message: "decision must be 'approved' or 'rejected'" });
     }
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Resource not found' });
     const resource = await Resource.findByIdAndUpdate(
       req.params.id,
       { status: decision },

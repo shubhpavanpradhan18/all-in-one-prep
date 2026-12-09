@@ -91,7 +91,7 @@ test.before(async () => {
   await new Promise((r) => { fake.listen(0, r); });
   process.env.JUDGE0_URL = `http://127.0.0.1:${fake.address().port}`;
   process.env.JUDGE0_KEY = 'secret-token';
-  Question.findOne = async (filter) => (filter._id === problemDoc._id && filter.type === 'coding' ? problemDoc : null);
+  Question.findOne = async (filter) => (String(filter._id) === String(problemDoc._id) && (!filter.type || filter.type === 'coding') && (!filter.status || filter.status === 'approved') ? problemDoc : null);
   Question.findById = async (id) => (id === problemDoc._id ? problemDoc : null);
   Attempt.create = async (doc) => { recorded.push(doc); return doc; };
   // No mock test running for this student.

@@ -85,12 +85,39 @@ async function listTopics(req, res) {
   }
 }
 
+// Checks a contributor's question before it reaches the review queue, so an
+// admin never approves an MCQ whose answer isn't one of its options, or a
+// coding problem with no tests. Returns an error message or null.
+function submissionError(d) {
+  const text = (v) => typeof v === 'string' && v.trim().length > 0;
+  if (!text(d.questionText)) return 'Write the question.';
+  if (String(d.questionText).length > 10000) return 'The question is too long (10,000 characters at most).';
+  if (!text(d.topic)) return 'Add a topic.';
+  if (d.type === 'mcq') {
+    if (!Array.isArray(d.options) || !d.options.every(text)) return 'Every option needs some text.';
+    const opts = d.options.map((o) => o.trim());
+    if (opts.length < 2 || opts.length > 6) return 'Give between 2 and 6 options.';
+    if (new Set(opts).size !== opts.length) return 'Two options are the same.';
+    if (!text(d.correctAnswer) || !opts.includes(d.correctAnswer.trim())) return 'The correct answer must be one of the options.';
+    d.options = opts;
+    d.correctAnswer = d.correctAnswer.trim();
+  } else if (d.type === 'coding') {
+    if (!Array.isArray(d.testCases) || d.testCases.length < 1) return 'Add at least one test case.';
+    if (d.testCases.length > 50) return 'Use at most 50 test cases.';
+    if (!d.testCases.every((t) => t && typeof t.input === 'string' && typeof t.expectedOutput === 'string')) return 'Each test case needs an input and an expected output.';
+  }
+  if (d.companyTags !== undefined && !(Array.isArray(d.companyTags) && d.companyTags.every((t) => typeof t === 'string'))) return 'Company tags should be a list of names.';
+  return null;
+}
+
 // Every submission starts as 'pending', including an admin's own, so all
 // content gets a second look before students see it.
 async function submitQuestion(req, res) {
   try {
     const data = pick(req.body, SUBMITTABLE_FIELDS);
     if (req.user.role !== 'admin') data.source = 'crowdsourced';
+    const problem = submissionError(data);
+    if (problem) return res.status(400).json({ message: problem });
     const question = await Question.create({ ...data, status: 'pending', createdBy: req.user.id });
     res.status(201).json(question);
   } catch (err) {
@@ -154,6 +181,7 @@ async function reviewQuestion(req, res) {
       update.lastConfirmedDate = new Date();
     }
 
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Question not found' });
     const question = await Question.findByIdAndUpdate(req.params.id, update, {
       new: true,
       runValidators: true,
@@ -163,7 +191,8 @@ async function reviewQuestion(req, res) {
     }
     res.json(question);
   } catch (err) {
-    res.status(500).json({ message: 'Failed to review question', error: err.message });
+    const bad = err.name === 'ValidationError' || err.name === 'CastError';
+    res.status(bad ? 400 : 500).json({ message: bad ? 'Choose a valid verified source.' : 'Failed to review question', error: err.message });
   }
 }
 
@@ -186,5 +215,6 @@ async function reviewTemplate(req, res) {
 }
 
 module.exports = {
+  submissionError,
   listQuestions, listTopics, submitQuestion, listPending, listPendingTemplates, reviewQuestion, reviewTemplate,
 };

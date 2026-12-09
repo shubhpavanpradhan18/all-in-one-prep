@@ -221,12 +221,13 @@ function withUnset(value, optional) {
 function driveInput(body) {
   const b = body || {};
   const company = String(b.company || '').trim(), role = String(b.role || '').trim();
-  const driveDate = new Date(b.driveDate);
+  const driveDate = b.driveDate ? new Date(b.driveDate) : new Date(NaN);
   if (!company || !role || Number.isNaN(driveDate.getTime())) return { error: 'Company, role and drive date are required.' };
   const applyBy = b.applyBy ? new Date(b.applyBy) : null;
   if (applyBy && Number.isNaN(applyBy.getTime())) return { error: 'The apply-by date is not a valid date.' };
   const link = P.safeLink(b.link);
   if (link === null) return { error: 'The link must start with http:// or https://.' };
+  if (link.length > 500) return { error: 'The link is too long (500 characters at most).' };
   const batches = (Array.isArray(b.batches) ? b.batches : String(b.batches || '').split(',')).map(P.normalizeBatch).filter(Boolean);
   return { value: {
     company: company.slice(0, 80), role: role.slice(0, 120), package: String(b.package || '').trim().slice(0, 60),

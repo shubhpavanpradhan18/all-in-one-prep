@@ -105,6 +105,7 @@ async function uploadPhoto(req, res) {
     if (error) return res.status(400).json({ message: error });
     await ProfilePhoto.findOneAndUpdate({ userId: req.user.id }, { ...value, userId: req.user.id }, { upsert: true });
     const u = await User.findById(req.user.id);
+    if (!u) return res.status(404).json({ message: 'Account not found.' });
     u.photoVersion = Date.now();
     u.avatar = { kind: 'photo', character: u.avatar?.character || null };
     await u.save();
@@ -119,6 +120,7 @@ async function deletePhoto(req, res) {
   try {
     await ProfilePhoto.deleteOne({ userId: req.user.id });
     const u = await User.findById(req.user.id);
+    if (!u) return res.status(404).json({ message: 'Account not found.' });
     u.photoVersion = undefined;
     if (u.avatar?.kind === 'photo') u.avatar = { kind: 'initials', character: u.avatar?.character || null };
     await u.save();

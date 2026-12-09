@@ -1,9 +1,11 @@
+const mongoose = require('mongoose');
 const Attempt = require('../models/Attempt');
 const Question = require('../models/Question');
 const { isAnswerCorrect } = require('../utils/grading');
 const { getProgress, getWeakTopics, getTopicStats } = require('../utils/progress');
 const { getActivity } = require('../utils/activity');
 const { activeTestQuestionIds } = require('./mockController');
+const { cleanSeconds } = require('./codeController');
 
 // Records one attempt. We look up the question server-side to grade it and
 // to fill in `module`, `topic` and `isCorrect` ourselves. Never trust the
@@ -11,7 +13,11 @@ const { activeTestQuestionIds } = require('./mockController');
 async function recordAttempt(req, res) {
   try {
     const { questionId, answerGiven, timeTakenSec } = req.body;
-    const question = await Question.findById(questionId);
+    // Only approved questions can be answered: a pending or rejected one
+    // would otherwise reveal its answer to anyone who knew its id.
+    const question = mongoose.isValidObjectId(questionId)
+      ? await Question.findOne({ _id: questionId, status: 'approved' })
+      : null;
     if (!question) {
       return res.status(404).json({ message: 'Question not found' });
     }
@@ -25,6 +31,10 @@ async function recordAttempt(req, res) {
       return res.status(400).json({ message: 'Submit coding solutions with the Submit button so they can be tested.' });
     }
 
+    if (typeof answerGiven !== 'string' || !answerGiven) {
+      return res.status(400).json({ message: 'Choose an answer first.' });
+    }
+
     const attempt = await Attempt.create({
       userId: req.user.id,
       questionId,
@@ -32,7 +42,7 @@ async function recordAttempt(req, res) {
       topic: question.topic,
       answerGiven,
       isCorrect: isAnswerCorrect(question, answerGiven),
-      timeTakenSec,
+      timeTakenSec: cleanSeconds(timeTakenSec),
     });
 
     // The answer and explanation are revealed only now, after the student
