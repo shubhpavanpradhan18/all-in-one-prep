@@ -1,36 +1,46 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import PrepChat from './components/PrepChat'
+import ErrorBoundary from './components/ErrorBoundary'
+import ServerWake from './components/ServerWake'
+import PageTitle from './components/PageTitle'
+import NotFound from './pages/NotFound'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
-import ModulePage from './pages/ModulePage'
-import ResumeCheck from './pages/ResumeCheck'
-import Companies from './pages/Companies'
-import Contribute from './pages/Contribute'
-import Review from './pages/Review'
-import MockTests from './pages/MockTests'
-import MockExam from './pages/MockExam'
-import MockReport from './pages/MockReport'
-import Interviews from './pages/Interviews'
-import InterviewRoom from './pages/InterviewRoom'
-import InterviewReport from './pages/InterviewReport'
-import DesignCases from './pages/DesignCases'
-import DesignCase from './pages/DesignCase'
-import Placement from './pages/Placement'
-import PlacementStudent from './pages/PlacementStudent'
-import People from './pages/People'
-import Profile from './pages/Profile'
-import Communication, { CommunicationReview } from './pages/Communication'
+
+// Pages load on first visit, so the first screen downloads less.
+const ModulePage = lazy(() => import('./pages/ModulePage'))
+const ResumeCheck = lazy(() => import('./pages/ResumeCheck'))
+const Companies = lazy(() => import('./pages/Companies'))
+const Contribute = lazy(() => import('./pages/Contribute'))
+const Review = lazy(() => import('./pages/Review'))
+const MockTests = lazy(() => import('./pages/MockTests'))
+const MockExam = lazy(() => import('./pages/MockExam'))
+const MockReport = lazy(() => import('./pages/MockReport'))
+const Interviews = lazy(() => import('./pages/Interviews'))
+const InterviewRoom = lazy(() => import('./pages/InterviewRoom'))
+const InterviewReport = lazy(() => import('./pages/InterviewReport'))
+const DesignCases = lazy(() => import('./pages/DesignCases'))
+const DesignCase = lazy(() => import('./pages/DesignCase'))
+const Placement = lazy(() => import('./pages/Placement'))
+const PlacementStudent = lazy(() => import('./pages/PlacementStudent'))
+const People = lazy(() => import('./pages/People'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Communication = lazy(() => import('./pages/Communication'))
+const CommunicationReview = lazy(() => import('./pages/Communication').then((m) => ({ default: m.CommunicationReview })))
+
+const Loading = () => <div className="page"><div className="skeleton-list" aria-busy="true"><div className="skeleton-card"><span /><span /><span /></div></div></div>
 
 // Every logged-in page shares the top bar and the Prep chat bubble.
 function AppShell() {
   return (
     <ProtectedRoute>
       <Navbar />
-      <Outlet />
+      <ErrorBoundary><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary>
       <PrepChat />
     </ProtectedRoute>
   )
@@ -46,6 +56,10 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <PageTitle />
+        <ServerWake />
+        <ErrorBoundary>
+        <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
           <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
@@ -76,8 +90,10 @@ export default function App() {
           {/* The exam screen has no menus and no Prep: focus mode, as in a test hall. */}
           <Route path="/mock/attempt/:id" element={<ProtectedRoute><MockExam /></ProtectedRoute>} />
           <Route path="/interview/:id" element={<ProtectedRoute><InterviewRoom /></ProtectedRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
+        </ErrorBoundary>
       </BrowserRouter>
     </AuthProvider>
   )

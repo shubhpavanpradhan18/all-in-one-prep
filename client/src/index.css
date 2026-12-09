@@ -1643,3 +1643,15 @@ textarea { resize: vertical; }
 .pc-who { display: flex; gap: 1rem; align-items: flex-start; }
 .pc-narrow input { width: 7.5rem; }
 .students-table tbody th small + small { margin-top: 0.1rem; }
+
+/* ---------------------------------------------------------------- app-wide notes */
+.server-wake {
+  position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 60; max-width: min(92vw, 560px);
+  display: flex; gap: 0.6rem; align-items: center; background: var(--ink); color: #fff; padding: 0.7rem 1rem; border-radius: 12px;
+  font-size: var(--t-sm); box-shadow: 0 10px 30px -12px rgba(30, 42, 74, 0.6);
+}
+.wake-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--highlighter); flex-shrink: 0; }
+@media (prefers-reduced-motion: no-preference) { .wake-dot { animation: wake 1.2s ease-in-out infinite; } }
+@keyframes wake { 50% { opacity: 0.3; } }
+.not-found { text-align: left; }
+.not-found-mark { font-family: var(--font-head); font-size: 5rem; font-weight: 800; line-height: 1; color: var(--sheet-blue-tint); -webkit-text-stroke: 2px var(--sheet-blue); margin: 0 0 0.5rem; }

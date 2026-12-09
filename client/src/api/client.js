@@ -9,17 +9,34 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
 })
 
+// If any request is still waiting after 4 seconds, tell the page so it can
+// explain that a sleeping free server is waking up (see ServerWake).
+let pending = 0
+let slowTimer = null
+const announce = (slow) => window.dispatchEvent(new CustomEvent('aiop-server-slow', { detail: slow }))
+function settled() {
+  pending = Math.max(0, pending - 1)
+  if (pending === 0) { clearTimeout(slowTimer); slowTimer = null; announce(false) }
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) config.headers.Authorization = `Bearer ${token}`
+  // AI replies and code runs are slow on purpose; only plain requests count.
+  if (!config.slowOk) {
+    pending++
+    config.countsForWake = true
+    if (!slowTimer) slowTimer = setTimeout(() => { if (pending) announce(true) }, 4000)
+  }
   return config
 })
 
 // If the token has expired or is invalid, the server answers 401. Clear the
 // stale login and send the student back to the login page.
 api.interceptors.response.use(
-  (res) => res,
+  (res) => { if (res.config?.countsForWake) settled(); return res },
   (err) => {
+    if (err.config?.countsForWake) settled()
     const isAuthCall = err.config?.url?.startsWith('/auth/')
     if (err.response?.status === 401 && !isAuthCall) {
       localStorage.removeItem(TOKEN_KEY)

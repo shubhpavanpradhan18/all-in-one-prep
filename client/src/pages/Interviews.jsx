@@ -25,7 +25,7 @@ export default function Interviews() {
     e.preventDefault()
     setBusy(true); setError('')
     try {
-      const { data } = await api.post('/interviews', { type, length, company: company || undefined, background })
+      const { data } = await api.post('/interviews', { type, length, company: company || undefined, background }, { slowOk: true })
       navigate(`/interview/${data.id}`)
     } catch (err) {
       if (err.response?.status === 409 && err.response.data.interviewId) navigate(`/interview/${err.response.data.interviewId}`)

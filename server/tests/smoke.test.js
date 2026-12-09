@@ -8,6 +8,7 @@
 // Atlas connection and leaves no data behind.
 
 process.env.JWT_SECRET = 'test-secret-not-for-production';
+process.env.NODE_ENV = 'test'; // turns off the sign-up rate limit for this file
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

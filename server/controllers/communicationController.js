@@ -6,11 +6,15 @@ const CommPractice = require('../models/CommPractice');
 const User = require('../models/User');
 const { chat, parseJsonReply } = require('../utils/llm');
 const C = require('../utils/communication');
+const { activeTestQuestionIds } = require('./mockController');
 
 const aiOn = () => !!(process.env.LLM_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL);
 const BANKS = { jam: C.JAM_TOPICS, email: C.EMAIL_TASKS, gd: C.GD_TOPICS };
 const topicOf = (kind, i) => (kind === 'jam' ? BANKS.jam[i] : BANKS[kind][i].topic || BANKS[kind][i].situation);
 const AI_DOWN = "Communication practice needs the AI service, which isn't set up on this server yet.";
+const IN_TEST = 'Communication practice is paused while your mock test is running. Finish the test first.';
+// The AI participants and markers must not become a way to get help mid-test.
+const inTest = async (req, res) => { if (await activeTestQuestionIds(req.user.id)) { res.status(409).json({ message: IN_TEST }); return true; } return false; };
 
 function taskView(kind, i) {
   if (kind === 'jam') return { kind, taskIndex: i, topic: C.JAM_TOPICS[i], seconds: 60 };
@@ -63,6 +67,7 @@ async function judge(messages) {
 // POST /api/communication/jam  { taskIndex, text, seconds }
 async function submitJam(req, res) {
   try {
+    if (await inTest(req, res)) return;
     if (!aiOn()) return res.status(503).json({ message: AI_DOWN });
     const s = readSubmission(req, 'jam');
     if (s.error) return res.status(400).json({ message: s.error });
@@ -76,6 +81,7 @@ async function submitJam(req, res) {
 // POST /api/communication/email  { taskIndex, text, seconds }
 async function submitEmail(req, res) {
   try {
+    if (await inTest(req, res)) return;
     if (!aiOn()) return res.status(503).json({ message: AI_DOWN });
     const s = readSubmission(req, 'email');
     if (s.error) return res.status(400).json({ message: s.error });
@@ -98,6 +104,7 @@ async function participantsSpeak(p, studentName) {
 // POST /api/communication/gd  { taskIndex, studentStarts }
 async function startGd(req, res) {
   try {
+    if (await inTest(req, res)) return;
     if (!aiOn()) return res.status(503).json({ message: AI_DOWN });
     const i = Number(req.body?.taskIndex);
     if (!Number.isInteger(i) || i < 0 || i >= C.GD_TOPICS.length) return res.status(400).json({ message: 'Pick a topic first.' });
@@ -128,6 +135,7 @@ async function loadOwnGd(req, res) {
 // POST /api/communication/gd/:id/say  { text }
 async function sayGd(req, res) {
   try {
+    if (await inTest(req, res)) return;
     const p = await loadOwnGd(req, res); if (!p) return;
     if (p.status !== 'active') return res.status(409).json({ message: 'This discussion has ended.' });
     const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 1500) : '';

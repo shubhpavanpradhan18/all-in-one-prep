@@ -49,7 +49,7 @@ export default function PrepChat() {
       const { data } = await api.post('/prep/chat', {
         messages: history,
         context: { page: location.pathname, inTimedTest: false },
-      })
+      }, { slowOk: true })
       setMessages([...next, { role: 'assistant', content: data.reply }])
     } catch (err) {
       setError(errorMessage(err, "Prep couldn't reply. Try again in a moment."))

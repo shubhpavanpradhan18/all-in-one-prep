@@ -25,7 +25,7 @@ export default function InterviewRoom() {
   const finish = useCallback(async () => {
     setBusy('finish'); setError('')
     try {
-      await api.post(`/interviews/${id}/finish`)
+      await api.post(`/interviews/${id}/finish`, null, { slowOk: true })
       navigate(`/interview/report/${id}`, { replace: true })
     } catch (err) {
       setError(errorMessage(err, 'Your feedback could not be prepared. Try again.'))
@@ -65,7 +65,7 @@ export default function InterviewRoom() {
     dict.stop()
     setBusy('answer'); setError('')
     try {
-      const { data } = await api.post(`/interviews/${id}/answer`, skip ? { skip: true } : { text, durationSec: elapsed })
+      const { data } = await api.post(`/interviews/${id}/answer`, skip ? { skip: true } : { text, durationSec: elapsed }, { slowOk: true })
       setText('')
       setIv(data)
     } catch (err) {

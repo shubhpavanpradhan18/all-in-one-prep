@@ -168,15 +168,15 @@ export default function CodeRunner({ question, onResult, mockAttemptId, saved })
     setError('')
     try {
       if (kind === 'run') {
-        const { data } = await api.post(`/questions/${id}/run`, { language, code, customInput: useCustom ? customInput : undefined })
+        const { data } = await api.post(`/questions/${id}/run`, { language, code, customInput: useCustom ? customInput : undefined }, { slowOk: true })
         setRunData(data)
       } else {
         setRunData(null)
         const { data } = mockAttemptId
-          ? await api.post(`/mock/attempts/${mockAttemptId}/code`, { questionId: id, language, code })
+          ? await api.post(`/mock/attempts/${mockAttemptId}/code`, { questionId: id, language, code }, { slowOk: true })
           : await api.post(`/questions/${id}/submit`, {
             language, code, timeTakenSec: Math.round((Date.now() - shownAt.current) / 1000),
-          })
+          }, { slowOk: true })
         setSubmitData(data)
         onResult?.(data.verdict === 'Accepted')
       }

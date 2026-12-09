@@ -141,7 +141,7 @@ function JamPractice({ onDone }) {
     setRunning(false); setBusy(true); setErr('')
     try {
       const seconds = started.current ? Math.min(90, Math.round((Date.now() - started.current) / 1000)) : 60
-      const { data } = await api.post('/communication/jam', { taskIndex: task.taskIndex, text, seconds })
+      const { data } = await api.post('/communication/jam', { taskIndex: task.taskIndex, text, seconds }, { slowOk: true })
       setResult(data); onDone()
     } catch (e) { setErr(errorMessage(e, 'Could not get feedback.')) } finally { setBusy(false) }
   }
@@ -189,7 +189,7 @@ function EmailPractice({ onDone }) {
   async function submit() {
     setBusy(true); setErr('')
     try {
-      const { data } = await api.post('/communication/email', { taskIndex: task.taskIndex, text, seconds: Math.round((Date.now() - started.current) / 1000) })
+      const { data } = await api.post('/communication/email', { taskIndex: task.taskIndex, text, seconds: Math.round((Date.now() - started.current) / 1000) }, { slowOk: true })
       setResult(data); onDone()
     } catch (e) { setErr(errorMessage(e, 'Could not get feedback.')) } finally { setBusy(false) }
   }
@@ -248,18 +248,18 @@ function GdPractice({ onDone }) {
 
   async function start(studentStarts) {
     setBusy(true); setErr('')
-    try { const { data } = await api.post('/communication/gd', { taskIndex: task.taskIndex, studentStarts }); spoken.current = 0; setGd(data) }
+    try { const { data } = await api.post('/communication/gd', { taskIndex: task.taskIndex, studentStarts }, { slowOk: true }); spoken.current = 0; setGd(data) }
     catch (e) { setErr(errorMessage(e, 'Could not start the discussion.')) } finally { setBusy(false) }
   }
   async function say() {
     setBusy(true); setErr('')
-    try { const { data } = await api.post(`/communication/gd/${gd.id}/say`, { text }); setGd(data); setText('') }
+    try { const { data } = await api.post(`/communication/gd/${gd.id}/say`, { text }, { slowOk: true }); setGd(data); setText('') }
     catch (e) { setErr(errorMessage(e, 'Could not send.')) } finally { setBusy(false) }
   }
   async function finish() {
     setBusy(true); setErr('')
     if (canSpeak) window.speechSynthesis.cancel()
-    try { const { data } = await api.post(`/communication/gd/${gd.id}/finish`); setGd(data); onDone() }
+    try { const { data } = await api.post(`/communication/gd/${gd.id}/finish`, null, { slowOk: true }); setGd(data); onDone() }
     catch (e) { setErr(errorMessage(e, 'Could not prepare feedback.')) } finally { setBusy(false) }
   }
 

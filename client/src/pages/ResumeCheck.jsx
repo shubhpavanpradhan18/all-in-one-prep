@@ -24,7 +24,7 @@ export default function ResumeCheck() {
       body.append('resume', file)
       body.append('targetRole', targetRole)
       body.append('companyTier', companyTier)
-      const { data } = await api.post('/resume/check', body)
+      const { data } = await api.post('/resume/check', body, { slowOk: true })
       setReport(data)
     } catch (err) {
       setError(errorMessage(err, 'Could not check your resume.'))

@@ -3,6 +3,7 @@ const InterviewSession = require('../models/InterviewSession');
 const User = require('../models/User');
 const { chat, parseJsonReply } = require('../utils/llm');
 const { TYPES, LENGTHS, COMPANIES, buildPlan } = require('../utils/interviewBank');
+const { activeTestQuestionIds } = require('./mockController');
 const I = require('../utils/interview');
 const { withLock } = require('./mockController');
 
@@ -66,6 +67,7 @@ async function startInterview(req, res) {
     if (!LENGTHS[length]) return res.status(400).json({ message: 'Choose quick or standard.' });
     if (company && !COMPANIES.includes(company)) return res.status(400).json({ message: 'Choose a company from the list, or none.' });
 
+    if (await activeTestQuestionIds(req.user.id)) return res.status(409).json({ message: 'Finish your mock test before starting an interview.' });
     const active = await InterviewSession.findOne({ userId: req.user.id, status: 'active' });
     if (active) return res.status(409).json({ message: 'You have an interview in progress. Finish or end it first.', interviewId: active._id });
     const since = new Date(); since.setHours(0, 0, 0, 0);

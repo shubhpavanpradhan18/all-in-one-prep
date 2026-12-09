@@ -42,7 +42,7 @@ export function AuthProvider({ children }) {
   const signedIn = !!user
   useEffect(() => {
     if (!signedIn) return
-    api.get('/auth/me').then(({ data }) => updateUser(data)).catch(() => {})
+    api.get('/auth/me').then(({ data }) => { if (data?.id && data?.name) updateUser(data) }).catch(() => {})
   }, [signedIn])
 
   function logout() {
