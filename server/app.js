@@ -16,6 +16,8 @@ const patternRoutes = require('./routes/patterns');
 const app = express();
 
 app.use(cors());
+// Photos arrive as data URLs, so this one route accepts a larger body.
+app.use('/api/auth/me/photo', express.json({ limit: '450kb' }));
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
@@ -33,6 +35,7 @@ app.use('/api/design', require('./routes/design'));
 app.use('/api/placement', require('./routes/placement'));
 app.use('/api/communication', require('./routes/communication'));
 app.use('/api/admin', require('./routes/admin'));
+app.get('/api/users/:id/photo', require('./middleware/auth'), require('./controllers/userController').getPhoto);
 app.use('/api/notices', require('./middleware/auth'), require('./controllers/placementController').notices);
 
 module.exports = app;

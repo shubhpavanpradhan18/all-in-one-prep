@@ -173,14 +173,19 @@ function Students({ batch }) {
   const inactive = params.get('inactive') === '1'
   const sort = params.get('sort') || 'readiness'
   const track = params.get('track') || ''
+  const role = params.get('role') || ''
+  const year = params.get('year') || ''
+  const minCgpa = params.get('minCgpa') || ''
+  const [roleOptions, setRoleOptions] = useState([])
+  useEffect(() => { api.get('/auth/profile-options').then(({ data }) => setRoleOptions([...new Set([...data.targetRoles.technical, ...data.targetRoles.non_technical])])).catch(() => {}) }, [])
 
   const set = (k, v) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setParams(n, { replace: true }) }
-  const query = { ...(batch ? { batch } : {}), ...(band ? { band } : {}), ...(track ? { track } : {}), ...(inactive ? { inactive: '1' } : {}), sort, ...(params.get('q') ? { q: params.get('q') } : {}) }
+  const query = { ...(batch ? { batch } : {}), ...(band ? { band } : {}), ...(track ? { track } : {}), ...(role ? { role } : {}), ...(year ? { year } : {}), ...(minCgpa ? { minCgpa } : {}), ...(inactive ? { inactive: '1' } : {}), sort, ...(params.get('q') ? { q: params.get('q') } : {}) }
 
   useEffect(() => {
     setRows(null); setError('')
     api.get('/placement/students', { params: query }).then(({ data }) => setRows(data)).catch((err) => setError(errorMessage(err, 'Could not load students.')))
-  }, [batch, band, inactive, sort, track, params.get('q')]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [batch, band, inactive, sort, track, role, year, minCgpa, params.get('q')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function exportCsv() {
     try {
@@ -205,6 +210,14 @@ function Students({ batch }) {
           <select id="pc-track" value={track} onChange={(e) => set('track', e.target.value)}>
             <option value="">Both</option><option value="technical">Technical</option><option value="non_technical">Non-technical</option>
           </select></div>
+        <div className="field"><label htmlFor="pc-role">Target role</label>
+          <select id="pc-role" value={role} onChange={(e) => set('role', e.target.value)}>
+            <option value="">Any</option>{roleOptions.map((r) => <option key={r}>{r}</option>)}
+          </select></div>
+        <div className="field pc-narrow"><label htmlFor="pc-year">Passing year</label>
+          <input id="pc-year" type="number" min="2000" max="2040" value={year} onChange={(e) => set('year', e.target.value)} placeholder="Any" /></div>
+        <div className="field pc-narrow"><label htmlFor="pc-cgpa">Min. CGPA</label>
+          <input id="pc-cgpa" type="number" min="0" max="10" step="0.1" value={minCgpa} onChange={(e) => set('minCgpa', e.target.value)} placeholder="Any" /></div>
         <div className="field"><label htmlFor="pc-sort">Sort by</label>
           <select id="pc-sort" value={sort} onChange={(e) => set('sort', e.target.value)}>
             <option value="readiness">Readiness</option><option value="name">Name</option><option value="accuracy">Accuracy</option>
@@ -217,7 +230,7 @@ function Students({ batch }) {
       {!rows && !error && <div className="skeleton-list"><div className="skeleton-card"><span /><span /></div></div>}
       {rows && (
         <>
-          <p className="small muted" aria-live="polite">{rows.length} student{rows.length === 1 ? '' : 's'}</p>
+          <p className="small muted" aria-live="polite">{rows.length} student{rows.length === 1 ? '' : 's'}{minCgpa ? ' (students who haven\'t entered a CGPA are left out)' : ''}</p>
           <div className="table-wrap">
             <table className="pc-table students-table">
               <thead><tr><th>Student</th><th>Readiness</th><th>Answered</th><th>Accuracy</th><th>Mock tests</th><th>Interviews</th><th>Last active</th></tr></thead>
@@ -227,6 +240,7 @@ function Students({ batch }) {
                     <th>
                       <Link to={`/placement/students/${r.id}`}>{r.name}</Link>
                       <small>{[r.batch || 'No batch', r.collegeId, r.track === 'non_technical' ? 'Non-technical' : null].filter(Boolean).join(' · ')}</small>
+                      {(r.degree || r.cgpa !== null) && <small>{[r.degree, r.gradYear, r.cgpa !== null ? `CGPA ${r.cgpa}` : null].filter(Boolean).join(' · ')}</small>}
                     </th>
                     <td><Readiness value={r.readiness} band={r.band} /></td>
                     <td>{r.attempts}</td>

@@ -469,3 +469,47 @@ test('business generators: Excel formulas run through an independent evaluator',
   assert.equal(evaluateFormula(grid, '=IF(C3>=400, "Bonus", "No bonus")'), 'No bonus');
   assert.equal(evaluateFormula(grid, '=COUNTIFS(B2:B4, "North", C2:C4, ">=500")'), '1');
 });
+
+// ---------------------------------------------------------------- profile
+test('profile: fields are cleaned and checked against the track', () => {
+  const PR = require('../utils/profile');
+  const ok = PR.cleanProfile({
+    headline: '  MCA   student  ', degree: 'MCA', gradYear: '2027', cgpa: '8.456',
+    targetRoles: ['Data Analyst', 'Data Analyst', 'Business Analyst', 'Made-up role'],
+    skills: ['SQL', 'sql', ' Power BI ', ''], links: { linkedin: 'linkedin.com/in/asha', github: '', portfolio: '' },
+    avatar: { kind: 'character', character: { skin: 2, hair: 99, eyes: 'x' } },
+  }, 'technical');
+  assert.equal(ok.value.headline, 'MCA student');
+  assert.equal(ok.value.gradYear, 2027);
+  assert.equal(ok.value.cgpa, 8.46);
+  assert.deepEqual(ok.value.targetRoles, ['Data Analyst']); // Business Analyst belongs to the other track
+  assert.deepEqual(ok.value.skills, ['SQL', 'Power BI']);
+  assert.equal(ok.value.links.linkedin, 'https://linkedin.com/in/asha');
+  assert.equal(ok.value.avatar.character.skin, 2);
+  assert.equal(ok.value.avatar.character.hair, 0); // out of range falls back
+  assert.ok(PR.cleanProfile({ cgpa: 11 }, 'technical').error);
+  assert.ok(PR.cleanProfile({ degree: 'PhD in Magic' }, 'technical').error);
+  assert.ok(PR.cleanProfile({ links: { linkedin: 'https://evil.example/in/x' } }, 'technical').error);
+  assert.ok(PR.cleanProfile({ links: { portfolio: 'javascript:alert(1)' } }, 'technical').error);
+  assert.ok(PR.cleanProfile({ targetRoles: PR.TARGET_ROLES.technical.slice(0, 6) }, 'technical').error);
+  assert.deepEqual(PR.cleanProfile({}, 'technical').value, {}); // only sent fields change
+});
+
+test('profile: photos must be real, small images', () => {
+  const PR = require('../utils/profile');
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100)]);
+  assert.ok(PR.decodePhoto(`data:image/jpeg;base64,${jpeg.toString('base64')}`).value);
+  assert.ok(PR.decodePhoto(`data:image/png;base64,${jpeg.toString('base64')}`).error); // says PNG, is JPEG
+  assert.ok(PR.decodePhoto('data:image/svg+xml;base64,PHN2Zz4=').error);           // SVG can carry scripts
+  const big = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(PR.MAX_PHOTO)]);
+  assert.ok(PR.decodePhoto(`data:image/jpeg;base64,${big.toString('base64')}`).error);
+});
+
+test('profile: strength counts what is filled in', () => {
+  const PR = require('../utils/profile');
+  assert.equal(PR.completeness({}).pct, 0);
+  const full = { avatar: { kind: 'character' }, headline: 'x', degree: 'MCA', college: 'C', gradYear: 2027, batch: 'B', targetRoles: ['Data Analyst'], skills: ['a', 'b', 'c'], links: { github: 'https://github.com/x' } };
+  assert.deepEqual(PR.completeness(full), { pct: 100, missing: [] });
+  // A photo choice without an uploaded photo doesn't count.
+  assert.ok(PR.completeness({ ...full, avatar: { kind: 'photo' } }).missing.some((m) => m.key === 'picture'));
+});

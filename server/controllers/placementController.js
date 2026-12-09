@@ -19,7 +19,7 @@ const oid = (id) => new mongoose.Types.ObjectId(id);
 
 // Students, optionally only one batch ("none" = students with no batch set).
 async function studentsIn(batch) {
-  const users = await User.find({ role: { $in: STUDENT_ROLES } }).select('name email batch collegeId track createdAt').lean();
+  const users = await User.find({ role: { $in: STUDENT_ROLES } }).select('name email batch collegeId track createdAt degree specialisation college gradYear cgpa targetRoles skills headline links avatar photoVersion').lean();
   if (!batch) return users;
   if (batch === 'none') return users.filter((u) => !P.normalizeBatch(u.batch));
   return users.filter((u) => P.normalizeBatch(u.batch) === P.normalizeBatch(batch));
@@ -164,6 +164,10 @@ async function rowsFor(query) {
   if (query.band && P.BANDS.includes(query.band)) rows = rows.filter((r) => r.band === query.band);
   if (query.inactive === '1') rows = rows.filter((r) => r.inactive);
   if (query.track === 'technical' || query.track === 'non_technical') rows = rows.filter((r) => r.track === query.track);
+  // Drive eligibility: target role, year of passing and a minimum CGPA.
+  if (query.role) rows = rows.filter((r) => r.targetRoles.includes(String(query.role)));
+  if (query.year) rows = rows.filter((r) => r.gradYear === Number(query.year));
+  if (query.minCgpa !== undefined && query.minCgpa !== '') { const m = Number(query.minCgpa); if (Number.isFinite(m)) rows = rows.filter((r) => r.cgpa !== null && r.cgpa >= m); }
   return rows.sort(SORTS[query.sort] || SORTS.readiness);
 }
 
@@ -188,13 +192,15 @@ async function exportCsv(req, res) {
 async function studentDetail(req, res) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Student not found.' });
-    const user = await User.findOne({ _id: req.params.id, role: { $in: STUDENT_ROLES } }).select('name email batch collegeId track createdAt').lean();
+    const user = await User.findOne({ _id: req.params.id, role: { $in: STUDENT_ROLES } }).select('name email batch collegeId track createdAt degree specialisation college gradYear cgpa targetRoles skills headline links avatar photoVersion').lean();
     if (!user) return res.status(404).json({ message: 'Student not found.' });
     const id = String(user._id);
     const stats = await statsFor([id]);
     const [topics, weak, activity] = await Promise.all([getTopicStats(id), getWeakTopics(id, { limit: 8 }), getActivity(id)]);
     res.json({
       ...P.studentRow(user, stats), joined: user.createdAt,
+      headline: user.headline || '', specialisation: user.specialisation || '', college: user.college || '', skills: user.skills || [],
+      links: user.links || {}, avatar: user.avatar || { kind: 'initials' }, photoVersion: user.photoVersion || null,
       topics, weakTopics: weak, activity: { streak: activity.streak, days: activity.days },
       mocks: (stats.mocks.get(id) || []).slice(0, 15),
       interviews: (stats.interviews.get(id) || []).slice(0, 15),

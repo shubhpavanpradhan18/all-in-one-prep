@@ -396,3 +396,20 @@ test('placement cell: roles, class overview, CSV, drives and announcements', asy
   assert.equal(me.body.batch, 'MCA 2025-27');
   assert.equal(me.body.role, 'student'); // role can't be changed here
 });
+
+test('profile: save details, upload a photo, and who can see it', async () => {
+  const reg = (await request(app).post('/api/auth/register').send({ name: 'Pia Rao', email: 'pia@test.com', password: 'password123', track: 'non_technical' })).body;
+  const other = (await request(app).post('/api/auth/register').send({ name: 'Other', email: 'other@test.com', password: 'password123' })).body;
+  const auth = (t) => ({ Authorization: `Bearer ${t}` });
+  const saved = await request(app).patch('/api/auth/me').set(auth(reg.token)).send({ headline: 'Aspiring analyst', degree: 'MBA', targetRoles: ['Business Analyst', 'Data Analyst'], cgpa: 7.9 });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body.targetRoles, ['Business Analyst']); // Data Analyst is a technical role
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2000)]);
+  const up = await request(app).put('/api/auth/me/photo').set(auth(reg.token)).send({ dataUrl: `data:image/jpeg;base64,${jpeg.toString('base64')}` });
+  assert.equal(up.status, 200);
+  assert.equal(up.body.avatar.kind, 'photo');
+  assert.equal((await request(app).get(`/api/users/${reg.user.id}/photo`).set(auth(reg.token))).status, 200);
+  assert.equal((await request(app).get(`/api/users/${reg.user.id}/photo`).set(auth(other.token))).status, 403);
+  await request(app).delete('/api/auth/me/photo').set(auth(reg.token));
+  assert.equal((await request(app).get(`/api/users/${reg.user.id}/photo`).set(auth(reg.token))).status, 404);
+});

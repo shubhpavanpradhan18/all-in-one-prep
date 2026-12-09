@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import Avatar from './Avatar'
 
 // Simple line icons for the phone tab bar, drawn to match the bubble style.
 const icon = (paths) => (
@@ -17,9 +18,6 @@ const ICONS = {
   resume: icon(<><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></>),
 }
 
-function initials(name) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
-}
 
 function UserMenu({ user, onLogout }) {
   const [open, setOpen] = useState(false)
@@ -42,7 +40,7 @@ function UserMenu({ user, onLogout }) {
   return (
     <div className="user-menu" ref={ref}>
       <button type="button" className="avatar-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
+        <Avatar person={user} size={34} />
         <span className="avatar-name">{user.name.split(' ')[0]}</span>
         <span className="visually-hidden">Account menu</span>
       </button>
@@ -54,7 +52,7 @@ function UserMenu({ user, onLogout }) {
           </div>
           <Link role="menuitem" to="/companies" className="menu-phone-only">Company test patterns</Link>
           <Link role="menuitem" to="/communication" className="menu-phone-only">Communication practice</Link>
-          <Link role="menuitem" to="/profile">Your details</Link>
+          <Link role="menuitem" to="/profile">Your profile</Link>
           {canPlace && <Link role="menuitem" to="/placement" className="menu-phone-only">Placement cell</Link>}
           {canContribute && <Link role="menuitem" to="/contribute">Contribute questions</Link>}
           {user.role === 'admin' && <Link role="menuitem" to="/review">Review queue</Link>}

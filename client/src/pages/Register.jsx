@@ -25,7 +25,7 @@ export default function Register() {
     setBusy(true)
     try {
       await register(form)
-      navigate('/', { replace: true })
+      navigate('/profile?welcome=1', { replace: true })
     } catch (err) {
       setError(errorMessage(err, 'Could not create your account.'))
     } finally {

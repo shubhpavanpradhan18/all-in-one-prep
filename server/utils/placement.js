@@ -84,6 +84,7 @@ function studentRow(user, { attempts, mocks, interviews, comms = new Map() }, no
   const r = readiness({ attempts: total, correct, modulesPractised, moduleCount: TRACK_MODULES[track].length, mockPcts: m.map((x) => x.pct), interviewScores: spoken });
   return {
     id, name: user.name, email: user.email, batch: normalizeBatch(user.batch) || '', collegeId: user.collegeId || '', track,
+    degree: user.degree || '', gradYear: user.gradYear ?? null, cgpa: user.cgpa ?? null, targetRoles: user.targetRoles || [],
     attempts: total, accuracyPct: pct(correct, total), modules, modulesPractised,
     mockCount: m.length, mockAvgPct: m.length ? Math.round(avg(m.slice(0, 3).map((x) => x.pct))) : null, mockBestPct: m.length ? Math.max(...m.map((x) => x.pct)) : null,
     interviewCount: iv.length, interviewAvg: iv.length ? Math.round(avg(iv.slice(0, 3).map((x) => x.overall)) * 10) / 10 : null,
@@ -98,6 +99,7 @@ function studentRow(user, { attempts, mocks, interviews, comms = new Map() }, no
 function toCsv(rows) {
   const cols = [
     ['Name', (r) => r.name], ['Email', (r) => r.email], ['Register number', (r) => r.collegeId], ['Batch', (r) => r.batch],
+    ['Degree', (r) => r.degree], ['Year of passing', (r) => r.gradYear ?? ''], ['CGPA', (r) => r.cgpa ?? ''], ['Target roles', (r) => (r.targetRoles || []).join('; ')],
     ['Readiness', (r) => r.readiness], ['Band', (r) => r.band], ['Questions answered', (r) => r.attempts], ['Accuracy %', (r) => r.accuracyPct ?? ''],
     ...MODULES.map((mod) => [`${mod} accuracy %`, (r) => r.modules[mod].accuracyPct ?? '']),
     ['Mock tests', (r) => r.mockCount], ['Mock average %', (r) => r.mockAvgPct ?? ''], ['Mock best %', (r) => r.mockBestPct ?? ''],

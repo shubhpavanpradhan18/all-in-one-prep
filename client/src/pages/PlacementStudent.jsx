@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { MODULES } from '../constants'
 import { COMM_NAMES, INTERVIEW_NAMES, Readiness, since } from './Placement'
+import Avatar from '../components/Avatar'
 
 const nice = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 const PARTS = [['practice', 'Practice accuracy', 35], ['coverage', 'Modules practised', 15], ['mocks', 'Mock tests', 30], ['interviews', 'Interviews and speaking', 20]]
@@ -24,9 +25,21 @@ export default function PlacementStudent() {
     <main className="page placement">
       <p className="small"><Link to="/placement?tab=students">← All students</Link></p>
       <div className="pc-head">
-        <div>
+        <div className="pc-who">
+          <Avatar person={s} size={72} />
+          <div>
           <h1>{s.name}</h1>
+          {s.headline && <p className="profile-headline">{s.headline}</p>}
           <p className="muted">{[s.batch || 'No batch set', s.collegeId, s.email, s.track === 'non_technical' ? 'Non-technical track' : 'Technical track'].filter(Boolean).join(' · ')}</p>
+          {(s.degree || s.college) && <p className="small">{[s.degree && `${s.degree}${s.specialisation ? ` (${s.specialisation})` : ''}`, s.college, s.gradYear && `Class of ${s.gradYear}`, s.cgpa !== null && `CGPA ${s.cgpa}`].filter(Boolean).join(' · ')}</p>}
+          {s.targetRoles?.length > 0 && <ul className="role-chips small">{s.targetRoles.map((r) => <li key={r}>{r}</li>)}</ul>}
+          {s.skills?.length > 0 && <p className="small muted">Skills: {s.skills.join(', ')}</p>}
+          <p className="profile-links small">
+            {s.links?.linkedin && <a href={s.links.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>}
+            {s.links?.github && <a href={s.links.github} target="_blank" rel="noopener noreferrer">GitHub</a>}
+            {s.links?.portfolio && <a href={s.links.portfolio} target="_blank" rel="noopener noreferrer">Portfolio</a>}
+          </p>
+          </div>
         </div>
         <div className="pc-student-score"><Readiness value={s.readiness} band={s.band} /><span className="small">{s.band}</span></div>
       </div>

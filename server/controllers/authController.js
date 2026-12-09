@@ -36,7 +36,7 @@ async function register(req, res) {
     const token = signToken(user);
     res.status(201).json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role, track: user.track || 'technical' },
+      user: require('./userController').publicUser(user),
     });
   } catch (err) {
     res.status(500).json({ message: 'Registration failed', error: err.message });
@@ -63,7 +63,7 @@ async function login(req, res) {
     const token = signToken(user);
     res.json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role, track: user.track || 'technical' },
+      user: require('./userController').publicUser(user),
     });
   } catch (err) {
     res.status(500).json({ message: 'Login failed', error: err.message });
