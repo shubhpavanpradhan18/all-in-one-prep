@@ -62,9 +62,43 @@ function PassageText({ id, number, text }) {
   )
 }
 
+// Code reading: a prompt, then a snippet in one of four languages. Snippets
+// with numbered lines (find the bug) get a line-number gutter so "Line 6"
+// in the options is easy to find.
+const CODE_LANG = /\b(Python|JavaScript|Java|C\+\+)(?=\s)/
+export const isCodeReading = (q) => q.module === 'code_reading'
+// Bug questions answer with a line of code, so their options read as code.
+export const codeOptions = (q) => isCodeReading(q) && /^(Find|Fix) the Bug$/.test(q.topic)
+
+function CodeText({ id, number, text }) {
+  const at = text.indexOf('\n\n')
+  const prompt = text.slice(0, at)
+  const lines = text.slice(at + 2).split('\n')
+  const numbered = lines.every((l) => /^\s*\d+ {2}/.test(l))
+  const lang = (prompt.match(CODE_LANG) || [])[1]
+  return (
+    <div className="q-text code-q" id={id}>
+      <span className="visually-hidden">Question {number}: </span>
+      <p className="code-prompt">{prompt}</p>
+      <div className="code-card">
+        {lang && <span className={`code-lang lang-${lang.replace('++', 'pp').toLowerCase()}`}>{lang}</span>}
+        <pre className={`code-block${numbered ? ' numbered' : ''}`}>
+          {numbered
+            ? lines.map((l, i) => {
+                const m = l.match(/^\s*(\d+) {2}(.*)$/)
+                return <span key={i} className="code-line"><span className="ln" aria-hidden="true">{m[1]}</span>{m[2] || ' '}{'\n'}</span>
+              })
+            : lines.join('\n')}
+        </pre>
+      </div>
+    </div>
+  )
+}
+
 export function QuestionText({ id, number, question }) {
   const text = question.questionText
   if (question.type === 'coding') return <ProblemText id={id} number={number} text={text} />
+  if (isCodeReading(question) && text.includes('\n\n')) return <CodeText id={id} number={number} text={text} />
   if (question.topic === 'Reading Comprehension' && text.includes('\n\nQuestion: ')) return <PassageText id={id} number={number} text={text} />
   const split = question.topic === 'Pseudocode' ? text.indexOf('\n\n') : -1
   return (
@@ -167,7 +201,7 @@ export default function QuestionItem({ number, question, onResult }) {
                   aria-pressed={opt === chosen}
                 >
                   <span className="bubble" aria-hidden="true">{LETTERS[i]}</span>
-                  <span>{opt}</span>
+                  <span className={codeOptions(question) ? 'opt-code' : undefined}>{opt}</span>
                 </button>
               </li>
             ))}

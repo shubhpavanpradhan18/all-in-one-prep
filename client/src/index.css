@@ -534,6 +534,7 @@ textarea { resize: vertical; }
   font-weight: 700; font-size: var(--t-sm); white-space: nowrap;
 }
 .module-switch a.active { background: var(--ink); color: #fff; }
+@media (max-width: 640px) { .module-switch a { padding: 0.4rem 0.7rem; } }
 .module-switch a:not(.active):hover { color: var(--ink); background: var(--paper); }
 
 .session-strip {
@@ -1277,3 +1278,33 @@ textarea { resize: vertical; }
 .fb-good { border-color: var(--right); }
 .fb-improve { border-color: var(--wrong); }
 .fb-model { border-color: var(--sheet-blue); }
+
+/* ---------------------------------------------------------------- code reading */
+.code-q { white-space: normal; }
+.code-prompt { margin: 0 0 0.6rem; white-space: pre-wrap; }
+.code-card { position: relative; }
+.code-card .code-block { margin-top: 0; padding-top: 1.9rem; font-size: 0.9rem; tab-size: 4; }
+.code-lang {
+  position: absolute; top: 0.45rem; right: 0.6rem; z-index: 1;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-size: 0.75rem; font-weight: 700; color: var(--ink-soft);
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.55rem;
+}
+.code-lang::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--dot, var(--sheet-blue)); }
+.lang-python { --dot: #3572a5; }
+.lang-java { --dot: #b07219; }
+.lang-cpp { --dot: #f34b7d; }
+.lang-javascript { --dot: #e0b500; }
+/* Numbered listings: a gutter of line numbers, and the line under the
+   pointer lit like a highlighter, so "Line 6" is quick to find. */
+.code-block.numbered { padding-left: 0; }
+.code-line { display: block; padding-right: 0.9rem; border-radius: 3px; }
+.code-line:hover { background: var(--highlighter-tint); }
+.code-line .ln {
+  display: inline-block; width: 2.6em; padding-right: 0.9em; margin-right: 0.2em; text-align: right;
+  color: var(--ink-soft); opacity: 0.7; border-right: 1px solid var(--rule); user-select: none;
+}
+.opt-code { font-family: var(--font-mono); font-size: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .code-card .code-block { font-size: 0.8rem; }
+}

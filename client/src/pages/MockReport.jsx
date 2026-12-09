@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
-import { QuestionText } from '../components/QuestionItem'
+import { QuestionText, codeOptions } from '../components/QuestionItem'
 
 const LETTERS = 'ABCDEFGH'
 const mins = (sec) => (sec < 60 ? `${sec} s` : `${Math.round(sec / 60)} min`)
@@ -30,7 +30,7 @@ function ReviewItem({ item, n }) {
           if (opt === item.correctAnswer) cls.push('is-right')
           if (opt === item.yourAnswer) cls.push('chosen', opt === item.correctAnswer ? 'is-right' : 'is-wrong')
           return (
-            <li key={i}><div className={cls.join(' ')}><span className="bubble" aria-hidden="true">{LETTERS[i]}</span><span>{opt}
+            <li key={i}><div className={cls.join(' ')}><span className="bubble" aria-hidden="true">{LETTERS[i]}</span><span className={codeOptions(item) ? 'opt-code' : undefined}>{opt}
               {opt === item.yourAnswer && <em className="review-you"> (your answer)</em>}{opt === item.correctAnswer && opt !== item.yourAnswer && <em className="review-you"> (correct)</em>}</span></div></li>
           )
         })}

@@ -232,8 +232,28 @@ test('mock blueprints: every section has sizes for both lengths; quick is shorte
       assert.ok(s.quick.questions <= s.full.questions && s.quick.minutes < s.full.minutes, `${bp.slug} ${s.name}`);
     }
   }
-  // Without the code runner, coding sections are left out and explained.
+  // Without the code runner, coding sections are left out and explained;
+  // the code comprehension section needs no runner, so it stays.
   const amazon = plan(blueprints.find((b) => b.slug === 'amazon-sde1'), 'full', false);
-  assert.equal(amazon.sections.length, 0);
+  assert.deepEqual(amazon.sections.map((s) => s.module), ['code_reading']);
   assert.ok(amazon.notes.some((n) => /code runner/.test(n)));
+});
+
+test('code reading: every mock section topic has questions in every language', () => {
+  const { questions } = require('../seed/codeReading');
+  const topics = new Set(blueprints.flatMap((bp) => bp.sections.filter((s) => s.module === 'code_reading').flatMap((s) => s.topics)));
+  assert.ok(topics.size >= 5);
+  for (const t of topics) {
+    const langs = new Set(questions.filter((q) => q.topic === t).map((q) => q.subtopic));
+    assert.deepEqual([...langs].sort(), ['C++', 'Java', 'JavaScript', 'Python'], t);
+  }
+});
+
+test('code reading: snippets render the same logic in all four languages', () => {
+  const { renderFunction } = require('../seed/codeReading/ir');
+  const fn = { name: 'mid_sum', params: [['a', 'int'], ['b', 'int']], ret: 'int', body: [['ret', 'idiv(a + b, 2)']] };
+  assert.equal(renderFunction(fn, 'python')[1].text.trim(), 'return (a + b) // 2');
+  assert.equal(renderFunction(fn, 'java')[0].text, 'static int midSum(int a, int b) {');
+  assert.equal(renderFunction(fn, 'cpp')[1].text.trim(), 'return (a + b) / 2;');
+  assert.equal(renderFunction(fn, 'js')[1].text.trim(), 'return Math.floor((a + b) / 2);');
 });

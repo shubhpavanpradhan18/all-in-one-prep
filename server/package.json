@@ -9,6 +9,7 @@
     "test": "node --test tests/unit.test.js tests/ai.test.js tests/judge.test.js tests/interview.test.js && node seed/verify.js",
     "test:integration": "node --test tests/smoke.test.js",
     "seed:verify": "node seed/verify.js",
+    "seed:crosscheck": "node seed/codeReading/crossCheck.js",
     "seed": "node seed/run.js"
   },
   "keywords": [],

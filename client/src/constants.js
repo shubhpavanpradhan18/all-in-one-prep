@@ -13,7 +13,14 @@ export const MODULES = {
     name: 'CS Fundamentals',
     blurb: 'Operating systems, DBMS, computer networks and OOP.',
   },
+  code_reading: {
+    name: 'Code Reading',
+    blurb: 'Read code instead of writing it: predict the output, find and fix bugs, judge complexity and work out what a function does.',
+  },
 }
+
+// Languages the code reading snippets are shown in.
+export const CODE_LANGUAGES = ['Python', 'Java', 'C++', 'JavaScript']
 
 // Companies with a researched test pattern (see the Companies page).
 export const COMPANIES = ['TCS', 'Infosys', 'Accenture', 'Wipro', 'Cognizant', 'Capgemini', 'Amazon']

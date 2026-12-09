@@ -23,9 +23,11 @@ function pick(obj, keys) {
 // Shared filter for the student-facing list and topic counts.
 // set=core keeps hand-written questions only; set=drills keeps generated
 // ones (for DSA: the pattern drills). Anything else returns both.
-function approvedFilter({ module, companyTier, topic, company, set }) {
+// lang filters code reading snippets by language (stored as the subtopic).
+function approvedFilter({ module, companyTier, topic, company, set, lang }) {
   const filter = { status: 'approved' };
   if (module) filter.module = module;
+  if (lang && module === 'code_reading') filter.subtopic = String(lang);
   if (companyTier) filter.companyTier = companyTier;
   if (topic) filter.topic = topic;
   if (company) filter.companyTags = company;
@@ -34,7 +36,7 @@ function approvedFilter({ module, companyTier, topic, company, set }) {
   return filter;
 }
 
-// GET /api/questions?module=&companyTier=&topic=&company=&set=core|drills&page=1&limit=20&fresh=1
+// GET /api/questions?module=&companyTier=&topic=&company=&set=core|drills&lang=&page=1&limit=20&fresh=1
 // Students only ever see approved content, one page at a time, in a fixed
 // shuffled order (mixKey) so templates and topics come out interleaved.
 // fresh=1 hides questions this student has already answered.

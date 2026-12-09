@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
-import { COMPANIES, MODULES, TIERS } from '../constants'
+import { CODE_LANGUAGES, COMPANIES, MODULES, TIERS } from '../constants'
 import QuestionItem from '../components/QuestionItem'
 import VideoPanel from '../components/VideoPanel'
 
@@ -16,6 +16,9 @@ export default function ModulePage() {
   const topic = searchParams.get('topic') || ''
   const company = searchParams.get('company') || ''
   const fresh = searchParams.get('fresh') === '1'
+  // Code reading snippets come in four languages; students can stick to theirs.
+  const isCode = module === 'code_reading'
+  const lang = isCode ? searchParams.get('lang') || '' : ''
   // DSA has two sets: hand-written core problems and generated pattern drills.
   const isDsa = module === 'dsa'
   const set = isDsa ? (searchParams.get('set') === 'drills' ? 'drills' : 'core') : ''
@@ -32,7 +35,7 @@ export default function ModulePage() {
   // Answers given on this page since it opened: true = right, false = wrong.
   const [session, setSession] = useState([])
   const [showFilters, setShowFilters] = useState(false)
-  const activeFilters = [tier, topic, company, fresh].filter(Boolean).length
+  const activeFilters = [tier, topic, company, fresh, lang].filter(Boolean).length
 
   const info = MODULES[module]
 
@@ -41,6 +44,7 @@ export default function ModulePage() {
     if (tier) p.companyTier = tier
     if (company) p.company = company
     if (set) p.set = set
+    if (lang) p.lang = lang
     return p
   }
 
@@ -61,7 +65,7 @@ export default function ModulePage() {
       })
       .catch((err) => setError(errorMessage(err, 'Could not load questions.')))
       .finally(() => setLoading(false))
-  }, [module, tier, topic, company, fresh, set, info]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [module, tier, topic, company, fresh, set, lang, info]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Topic list with counts, independent of paging.
   useEffect(() => {
@@ -69,7 +73,7 @@ export default function ModulePage() {
     api.get('/questions/topics', { params: params() })
       .then(({ data }) => setTopics(data))
       .catch(() => setTopics([]))
-  }, [module, tier, company, set, info]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [module, tier, company, set, lang, info]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Counts for the two DSA tabs.
   useEffect(() => {
@@ -101,8 +105,12 @@ export default function ModulePage() {
     }
   }
 
-  // A new module starts a new session.
-  useEffect(() => { setSession([]) }, [module])
+  // A new module starts a new session. On phones the module strip scrolls,
+  // so bring the current module into view.
+  useEffect(() => {
+    setSession([])
+    document.querySelector('.module-switch a.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [module])
 
   if (!info) return <Navigate to="/" replace />
 
@@ -167,6 +175,15 @@ export default function ModulePage() {
             {topic && !topics.some((t) => t.topic === topic) && <option value={topic}>{topic}</option>}
           </select>
         </div>
+        {isCode && (
+          <div className="field">
+            <label htmlFor="lang">Language</label>
+            <select id="lang" value={lang} onChange={(e) => setFilter('lang', e.target.value)}>
+              <option value="">All four languages</option>
+              {CODE_LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="company">Company test</label>
           <select id="company" value={company} onChange={(e) => setFilter('company', e.target.value)}>

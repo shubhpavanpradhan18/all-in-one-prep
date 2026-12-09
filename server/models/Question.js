@@ -7,7 +7,7 @@ const mongoose = require('mongoose');
 const questionSchema = new mongoose.Schema({
   module: {
     type: String,
-    enum: ['aptitude', 'dsa', 'cs_fundamentals'],
+    enum: ['aptitude', 'dsa', 'cs_fundamentals', 'code_reading'],
     required: true,
   },
   topic: { type: String, required: true, trim: true },     // e.g. "DBMS", "Graphs"

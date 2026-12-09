@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { MODULES } from '../constants'
 
 // Simple line icons for the phone tab bar, drawn to match the bubble style.
 const icon = (paths) => (
@@ -82,9 +81,7 @@ export default function Navbar() {
           </Link>
           <nav className="nav" aria-label="Main">
             <NavLink to="/" end>Home</NavLink>
-            {Object.entries(MODULES).map(([key, m]) => (
-              <NavLink key={key} to={`/practice/${key}`}>{m.name}</NavLink>
-            ))}
+            <NavLink to="/practice/aptitude" className={() => (pathname.startsWith('/practice') ? 'active' : '')}>Practice</NavLink>
             <NavLink to="/mock">Mock tests</NavLink>
             <NavLink to="/interview">Interviews</NavLink>
             <NavLink to="/companies">Companies</NavLink>

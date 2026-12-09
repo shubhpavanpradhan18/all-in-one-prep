@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
-import { QuestionText, ProblemText } from '../components/QuestionItem'
+import { QuestionText, ProblemText, codeOptions } from '../components/QuestionItem'
 import CodeRunner from '../components/CodeRunner'
 
 const LETTERS = 'ABCDEFGH'
@@ -181,7 +181,7 @@ export default function MockExam() {
                       <li key={i}>
                         <button type="button" className={`option${mine?.answer === opt ? ' chosen' : ''}`} aria-pressed={mine?.answer === opt}
                           onClick={() => choose(opt)} disabled={timeUp}>
-                          <span className="bubble" aria-hidden="true">{LETTERS[i]}</span><span>{opt}</span>
+                          <span className="bubble" aria-hidden="true">{LETTERS[i]}</span><span className={codeOptions(question) ? 'opt-code' : undefined}>{opt}</span>
                         </button>
                       </li>
                     ))}

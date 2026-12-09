@@ -188,7 +188,7 @@ module.exports = [
       "Recent 2026 reports describe a regular DSA problem plus an AI-assisted coding task on an existing codebase, then a work-style survey. Interviews add Leadership Principles questions to every round.",
     sections: [
       { stage: 'Online assessment', name: 'DSA coding', questions: '1–2', topics: ['Arrays and hashing', 'Sliding window', 'Heaps', 'Trees and graphs', 'Dynamic programming'], notes: 'Medium to hard. Optimised solutions with edge cases are expected.', practice: { module: 'dsa' } },
-      { stage: 'Online assessment', name: 'AI-assisted coding task', questions: '1', topics: ['Reading an unfamiliar codebase', 'Debugging', 'Checking AI suggestions'], notes: 'The same skill as the newer code-comprehension rounds at Google and Meta. Not on the platform yet.' },
+      { stage: 'Online assessment', name: 'AI-assisted coding task', questions: '1', topics: ['Reading an unfamiliar codebase', 'Debugging', 'Checking AI suggestions'], notes: 'The same skill as the newer code-comprehension rounds at Google and Meta. Code Reading practises it on short snippets; the real task uses a whole codebase.', practice: { module: 'code_reading' } },
       { stage: 'Online assessment', name: 'Work style assessment', topics: ['Behavioural survey based on Leadership Principles'] },
     ],
     afterTest: '3–4 interviews mixing DSA with Leadership Principles stories, including a Bar Raiser round.',

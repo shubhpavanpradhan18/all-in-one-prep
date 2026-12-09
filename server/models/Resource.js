@@ -7,7 +7,7 @@ const resourceSchema = new mongoose.Schema({
   type: { type: String, enum: ['video', 'article'], default: 'video' },
   module: {
     type: String,
-    enum: ['aptitude', 'dsa', 'cs_fundamentals', 'mock_interview', 'hr_gd'],
+    enum: ['aptitude', 'dsa', 'cs_fundamentals', 'code_reading', 'mock_interview', 'hr_gd'],
     required: true,
   },
   topic: { type: String, trim: true },

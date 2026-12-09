@@ -16,6 +16,7 @@ const PUZZLES = ['Seating Arrangement', 'Blood Relations', 'Directions', 'Coding
 const VERBAL = ['Vocabulary', 'Idioms', 'Spelling', 'Sentence Completion', 'Error Spotting',
   'Active and Passive Voice', 'Reported Speech', 'Para Jumbles', 'Formal Writing', 'Reading Comprehension'];
 const CS = ['Pseudocode', 'Operating Systems', 'DBMS', 'Computer Networks', 'OOP'];
+const CODE_REVIEW = ['Find the Bug', 'Fix the Bug', 'Time Complexity', 'Code Purpose'];
 const EASY_CODING = ['Arrays', 'Strings', 'Hashing', 'Two Pointers', 'Sliding Window', 'Greedy', 'Stack', 'Sorting'];
 const PRODUCT_CODING = ['Arrays', 'Hashing', 'Sliding Window', 'Two Pointers', 'Heap', 'Trees', 'Graphs',
   'Dynamic Programming', 'Greedy', 'Intervals', 'Binary Search'];
@@ -98,7 +99,20 @@ module.exports = [
     about: 'Medium to hard coding problems where efficient solutions and edge cases decide the result.',
     sections: [
       coding('DSA coding', PRODUCT_CODING, ['C', 'D'], size(2, 70), size(1, 35)),
+      mcq('Code comprehension', 'code_reading', CODE_REVIEW, size(12, 25), size(5, 10)),
     ],
-    notIncluded: ['AI-assisted coding task (reading and fixing an unfamiliar codebase).', 'Work style assessment.'],
+    notIncluded: ['AI-assisted coding task in a real codebase. The code comprehension section practises the same reading and debugging skill on short snippets.',
+      'Work style assessment.'],
+  },
+  {
+    slug: 'code-comprehension', company: 'Any company', testName: 'Code comprehension round', tier: 'B',
+    about: 'Read code instead of writing it: predict what it prints, find and fix bugs, judge its complexity and work out what it does. Snippets come in Python, Java, C++ and JavaScript.',
+    sizeNote: 'Companies don\'t publish a fixed size for this round, so this uses a typical length.',
+    sections: [
+      mcq('Predict the output', 'code_reading', ['Predict the Output'], size(10, 15), size(4, 6)),
+      mcq('Find and fix the bug', 'code_reading', ['Find the Bug', 'Fix the Bug'], size(10, 20), size(4, 8)),
+      mcq('Complexity and purpose', 'code_reading', ['Time Complexity', 'Code Purpose'], size(10, 15), size(4, 6)),
+    ],
+    notIncluded: [],
   },
 ];
