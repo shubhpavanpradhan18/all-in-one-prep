@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 
 const dateText = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 const level = (n) => (n >= 8 ? 'good' : n >= 6 ? 'ok' : 'low')
@@ -9,7 +10,8 @@ export default function Interviews() {
   const navigate = useNavigate()
   const [opts, setOpts] = useState(null)
   const [error, setError] = useState('')
-  const [type, setType] = useState('technical-service')
+  const { user } = useAuth()
+  const [type, setType] = useState(user?.track === 'non_technical' ? 'business-role' : 'technical-service')
   const [length, setLength] = useState('quick')
   const [company, setCompany] = useState('')
   const [background, setBackground] = useState('')

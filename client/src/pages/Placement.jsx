@@ -8,10 +8,11 @@ import { DrivesPanel, AnnouncementsPanel } from './PlacementNotices'
 // and the drives and announcements students see at home.
 
 export const BAND_CLASS = { 'On track': 'band-good', Building: 'band-mid', Early: 'band-early', 'Not started': 'band-none' }
-const INTERVIEW_NAMES = {
+export const INTERVIEW_NAMES = {
   'technical-service': 'Service company technical', 'technical-product': 'Product company technical',
-  'system-design': 'System design', hr: 'HR', managerial: 'Managerial',
+  'system-design': 'System design', 'business-role': 'Non-technical role', hr: 'HR', managerial: 'Managerial',
 }
+export const COMM_NAMES = { jam: 'Just a Minute', email: 'Email writing', gd: 'Group discussion' }
 export const since = (days) => (days === null || days === undefined ? 'Never' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`)
 const show = (v, suffix = '') => (v === null || v === undefined ? '–' : `${v}${suffix}`)
 
@@ -44,6 +45,7 @@ function Overview({ batch }) {
         <div><b>{o.activeThisWeek}</b><span>practised in the last 7 days</span></div>
         <div><b>{o.neverStarted}</b><span>have never practised</span></div>
         <div><b>{o.averageReadiness}</b><span>average readiness out of 100</span></div>
+        {o.tracks?.nonTechnical > 0 && <div><b>{o.tracks.nonTechnical}</b><span>on the non-technical track</span></div>}
       </div>
 
       <section className="pc-block">
@@ -132,6 +134,16 @@ function Overview({ batch }) {
         </section>
       </div>
 
+      {o.communication?.length > 0 && (
+        <section className="pc-block">
+          <h2>Communication practice</h2>
+          <table className="pc-table">
+            <thead><tr><th>Practice</th><th>Students</th><th>Sessions</th><th>Average</th></tr></thead>
+            <tbody>{o.communication.map((c) => <tr key={c.kind}><th>{COMM_NAMES[c.kind]}</th><td>{c.students}</td><td>{c.sessions}</td><td>{c.avgScore}/10</td></tr>)}</tbody>
+          </table>
+        </section>
+      )}
+
       <section className="pc-block">
         <h2>Need a nudge</h2>
         <p className="small muted">Students with no practice in the last 7 days, or who haven&apos;t really started.</p>
@@ -160,14 +172,15 @@ function Students({ batch }) {
   const band = params.get('band') || ''
   const inactive = params.get('inactive') === '1'
   const sort = params.get('sort') || 'readiness'
+  const track = params.get('track') || ''
 
   const set = (k, v) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setParams(n, { replace: true }) }
-  const query = { ...(batch ? { batch } : {}), ...(band ? { band } : {}), ...(inactive ? { inactive: '1' } : {}), sort, ...(params.get('q') ? { q: params.get('q') } : {}) }
+  const query = { ...(batch ? { batch } : {}), ...(band ? { band } : {}), ...(track ? { track } : {}), ...(inactive ? { inactive: '1' } : {}), sort, ...(params.get('q') ? { q: params.get('q') } : {}) }
 
   useEffect(() => {
     setRows(null); setError('')
     api.get('/placement/students', { params: query }).then(({ data }) => setRows(data)).catch((err) => setError(errorMessage(err, 'Could not load students.')))
-  }, [batch, band, inactive, sort, params.get('q')]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [batch, band, inactive, sort, track, params.get('q')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function exportCsv() {
     try {
@@ -187,6 +200,10 @@ function Students({ batch }) {
         <div className="field"><label htmlFor="pc-band">Readiness</label>
           <select id="pc-band" value={band} onChange={(e) => set('band', e.target.value)}>
             <option value="">Any</option>{Object.keys(BAND_CLASS).map((b) => <option key={b}>{b}</option>)}
+          </select></div>
+        <div className="field"><label htmlFor="pc-track">Track</label>
+          <select id="pc-track" value={track} onChange={(e) => set('track', e.target.value)}>
+            <option value="">Both</option><option value="technical">Technical</option><option value="non_technical">Non-technical</option>
           </select></div>
         <div className="field"><label htmlFor="pc-sort">Sort by</label>
           <select id="pc-sort" value={sort} onChange={(e) => set('sort', e.target.value)}>
@@ -209,7 +226,7 @@ function Students({ batch }) {
                   <tr key={r.id} className={r.inactive ? 'is-idle' : ''}>
                     <th>
                       <Link to={`/placement/students/${r.id}`}>{r.name}</Link>
-                      <small>{[r.batch || 'No batch', r.collegeId].filter(Boolean).join(' · ')}</small>
+                      <small>{[r.batch || 'No batch', r.collegeId, r.track === 'non_technical' ? 'Non-technical' : null].filter(Boolean).join(' · ')}</small>
                     </th>
                     <td><Readiness value={r.readiness} band={r.band} /></td>
                     <td>{r.attempts}</td>

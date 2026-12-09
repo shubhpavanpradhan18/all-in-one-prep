@@ -7,6 +7,7 @@ const User = require('../models/User');
 const Attempt = require('../models/Attempt');
 const MockAttempt = require('../models/MockAttempt');
 const InterviewSession = require('../models/InterviewSession');
+const CommPractice = require('../models/CommPractice');
 const Drive = require('../models/Drive');
 const Announcement = require('../models/Announcement');
 const P = require('../utils/placement');
@@ -18,7 +19,7 @@ const oid = (id) => new mongoose.Types.ObjectId(id);
 
 // Students, optionally only one batch ("none" = students with no batch set).
 async function studentsIn(batch) {
-  const users = await User.find({ role: { $in: STUDENT_ROLES } }).select('name email batch collegeId createdAt').lean();
+  const users = await User.find({ role: { $in: STUDENT_ROLES } }).select('name email batch collegeId track createdAt').lean();
   if (!batch) return users;
   if (batch === 'none') return users.filter((u) => !P.normalizeBatch(u.batch));
   return users.filter((u) => P.normalizeBatch(u.batch) === P.normalizeBatch(batch));
@@ -27,13 +28,14 @@ async function studentsIn(batch) {
 // Per-student stats for many students in three queries.
 async function statsFor(ids) {
   const objIds = ids.map(oid);
-  const [att, mocks, ivs] = await Promise.all([
+  const [att, mocks, ivs, comms] = await Promise.all([
     Attempt.aggregate([
       { $match: { userId: { $in: objIds } } },
       { $group: { _id: { u: '$userId', m: '$module' }, total: { $sum: 1 }, correct: { $sum: { $cond: ['$isCorrect', 1, 0] } }, last: { $max: '$attemptedAt' } } },
     ]),
     MockAttempt.find({ userId: { $in: objIds }, status: 'finished' }).sort({ finishedAt: -1 }).select('userId slug testName company marks maxMarks finishedAt length').lean(),
     InterviewSession.find({ userId: { $in: objIds }, status: 'finished', 'report.overall': { $exists: true } }).sort({ finishedAt: -1 }).select('userId type company report.overall report.verdict finishedAt').lean(),
+    CommPractice.find({ userId: { $in: objIds }, status: 'finished', overall: { $ne: null } }).sort({ createdAt: -1 }).select('userId kind topic overall createdAt').lean(),
   ]);
   const attempts = new Map();
   for (const r of att) {
@@ -48,7 +50,8 @@ async function statsFor(ids) {
     attempts,
     mocks: group(mocks, (m) => ({ pct: m.maxMarks ? Math.round((m.marks / m.maxMarks) * 100) : 0, finishedAt: m.finishedAt, testName: m.testName, slug: m.slug, length: m.length })),
     interviews: group(ivs, (s) => ({ overall: s.report.overall, verdict: s.report.verdict, finishedAt: s.finishedAt, type: s.type, company: s.company })),
-    rawMocks: mocks, rawInterviews: ivs,
+    comms: group(comms, (c) => ({ kind: c.kind, topic: c.topic, overall: c.overall, finishedAt: c.createdAt })),
+    rawMocks: mocks, rawInterviews: ivs, rawComms: comms,
   };
 }
 
@@ -120,6 +123,12 @@ async function overview(req, res) {
       const t = interviewTypes[k]; t.sessions++; t.students.add(String(s.userId)); t.sum += s.report.overall; if (s.report.overall >= 8) t.ready++;
     }
 
+    const commKinds = {};
+    for (const c of stats.rawComms) {
+      commKinds[c.kind] = commKinds[c.kind] || { kind: c.kind, sessions: 0, students: new Set(), sum: 0 };
+      const t = commKinds[c.kind]; t.sessions++; t.students.add(String(c.userId)); t.sum += c.overall;
+    }
+
     const bands = Object.fromEntries(P.BANDS.map((b) => [b, rows.filter((r) => r.band === b).length]));
     res.json({
       students: rows.length,
@@ -129,6 +138,8 @@ async function overview(req, res) {
       bands, modules, topics, weeks,
       mockTests: Object.values(mockTests).map((t) => ({ testName: t.testName, sittings: t.sittings, students: t.students.size, avgPct: Math.round(t.sum / t.sittings), bestPct: Math.round(t.best) })).sort((a, b) => b.sittings - a.sittings),
       interviews: Object.values(interviewTypes).map((t) => ({ type: t.type, sessions: t.sessions, students: t.students.size, avgScore: Math.round((t.sum / t.sessions) * 10) / 10, readyShare: Math.round((t.ready / t.sessions) * 100) })),
+      communication: Object.values(commKinds).map((t) => ({ kind: t.kind, sessions: t.sessions, students: t.students.size, avgScore: Math.round((t.sum / t.sessions) * 10) / 10 })),
+      tracks: { technical: rows.filter((r) => r.track === 'technical').length, nonTechnical: rows.filter((r) => r.track === 'non_technical').length },
       needAttention: rows.filter((r) => r.inactive || r.band === 'Not started').sort((a, b) => (b.idleDays ?? 9999) - (a.idleDays ?? 9999)).slice(0, 10)
         .map((r) => ({ id: r.id, name: r.name, batch: r.batch, idleDays: r.idleDays, readiness: r.readiness, band: r.band })),
       weights: P.WEIGHTS,
@@ -152,6 +163,7 @@ async function rowsFor(query) {
   if (q) rows = rows.filter((r) => r.name.toLowerCase().includes(q) || r.email.includes(q) || r.collegeId.toLowerCase().includes(q));
   if (query.band && P.BANDS.includes(query.band)) rows = rows.filter((r) => r.band === query.band);
   if (query.inactive === '1') rows = rows.filter((r) => r.inactive);
+  if (query.track === 'technical' || query.track === 'non_technical') rows = rows.filter((r) => r.track === query.track);
   return rows.sort(SORTS[query.sort] || SORTS.readiness);
 }
 
@@ -176,7 +188,7 @@ async function exportCsv(req, res) {
 async function studentDetail(req, res) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Student not found.' });
-    const user = await User.findOne({ _id: req.params.id, role: { $in: STUDENT_ROLES } }).select('name email batch collegeId createdAt').lean();
+    const user = await User.findOne({ _id: req.params.id, role: { $in: STUDENT_ROLES } }).select('name email batch collegeId track createdAt').lean();
     if (!user) return res.status(404).json({ message: 'Student not found.' });
     const id = String(user._id);
     const stats = await statsFor([id]);
@@ -186,6 +198,7 @@ async function studentDetail(req, res) {
       topics, weakTopics: weak, activity: { streak: activity.streak, days: activity.days },
       mocks: (stats.mocks.get(id) || []).slice(0, 15),
       interviews: (stats.interviews.get(id) || []).slice(0, 15),
+      communication: (stats.comms.get(id) || []).slice(0, 15),
     });
   } catch (err) { fail(res, 'this student')(err); }
 }

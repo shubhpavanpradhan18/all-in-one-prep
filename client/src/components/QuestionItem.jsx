@@ -95,8 +95,23 @@ function CodeText({ id, number, text }) {
   )
 }
 
+// Data interpretation and Excel questions: intro, a table, then the question.
+function TableText({ id, number, text }) {
+  const [intro, ...rest] = text.split('\n\n')
+  const ask = rest.pop()
+  return (
+    <div className="q-text" id={id}>
+      <span className="visually-hidden">Question {number}: </span>
+      <p className="code-prompt">{intro}</p>
+      <pre className="code-block data-table">{rest.join('\n\n')}</pre>
+      <p className="passage-question">{ask}</p>
+    </div>
+  )
+}
+
 export function QuestionText({ id, number, question }) {
   const text = question.questionText
+  if (question.module === 'business' && /^(Data Interpretation|Excel Formulas)$/.test(question.topic) && text.split('\n\n').length >= 3) return <TableText id={id} number={number} text={text} />
   if (question.type === 'coding') return <ProblemText id={id} number={number} text={text} />
   if (isCodeReading(question) && text.includes('\n\n')) return <CodeText id={id} number={number} text={text} />
   if (question.topic === 'Reading Comprehension' && text.includes('\n\nQuestion: ')) return <PassageText id={id} number={number} text={text} />

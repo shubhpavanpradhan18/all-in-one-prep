@@ -7,7 +7,7 @@ import AuthLayout from './AuthLayout'
 export default function Register() {
   const { register } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: '', email: '', password: '', batch: '', collegeId: '' })
+  const [form, setForm] = useState({ name: '', email: '', password: '', batch: '', collegeId: '', track: 'technical' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -63,6 +63,11 @@ export default function Register() {
             <input id="collegeId" value={form.collegeId} onChange={update('collegeId')} />
           </div>
         </div>
+        <fieldset className="track-pick">
+          <legend>I&apos;m preparing for</legend>
+          <label className={form.track === 'technical' ? 'on' : ''}><input type="radio" name="track" value="technical" checked={form.track === 'technical'} onChange={update('track')} /><b>Technical roles</b><small>Software, testing, data and IT services</small></label>
+          <label className={form.track === 'non_technical' ? 'on' : ''}><input type="radio" name="track" value="non_technical" checked={form.track === 'non_technical'} onChange={update('track')} /><b>Non-technical roles</b><small>Operations, sales, analyst and support</small></label>
+        </fieldset>
         <button className="btn" type="submit" disabled={busy} style={{ width: '100%' }}>
           {busy ? 'Creating account…' : 'Create account'}
         </button>

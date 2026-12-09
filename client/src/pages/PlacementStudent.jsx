@@ -2,14 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { MODULES } from '../constants'
-import { Readiness, since } from './Placement'
+import { COMM_NAMES, INTERVIEW_NAMES, Readiness, since } from './Placement'
 
-const INTERVIEW_NAMES = {
-  'technical-service': 'Service company technical', 'technical-product': 'Product company technical',
-  'system-design': 'System design', hr: 'HR', managerial: 'Managerial',
-}
 const nice = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-const PARTS = [['practice', 'Practice accuracy', 35], ['coverage', 'Modules practised', 15], ['mocks', 'Mock tests', 30], ['interviews', 'Mock interviews', 20]]
+const PARTS = [['practice', 'Practice accuracy', 35], ['coverage', 'Modules practised', 15], ['mocks', 'Mock tests', 30], ['interviews', 'Interviews and speaking', 20]]
 
 // One student's progress, as the placement cell sees it. Scores only:
 // interview answers and resumes stay private to the student.
@@ -30,7 +26,7 @@ export default function PlacementStudent() {
       <div className="pc-head">
         <div>
           <h1>{s.name}</h1>
-          <p className="muted">{[s.batch || 'No batch set', s.collegeId, s.email].filter(Boolean).join(' · ')}</p>
+          <p className="muted">{[s.batch || 'No batch set', s.collegeId, s.email, s.track === 'non_technical' ? 'Non-technical track' : 'Technical track'].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="pc-student-score"><Readiness value={s.readiness} band={s.band} /><span className="small">{s.band}</span></div>
       </div>
@@ -94,6 +90,14 @@ export default function PlacementStudent() {
           ) : <p className="small muted">No mock interviews yet.</p>}
         </section>
       </div>
+
+      {s.communication?.length > 0 && (
+        <section className="pc-block">
+          <h2>Communication practice</h2>
+          <table className="pc-table"><thead><tr><th>Practice</th><th>Topic</th><th>Score</th><th>Date</th></tr></thead>
+            <tbody>{s.communication.map((c, i) => <tr key={i}><th>{COMM_NAMES[c.kind]}</th><td>{c.topic}</td><td>{c.overall}/10</td><td>{nice(c.finishedAt)}</td></tr>)}</tbody></table>
+        </section>
+      )}
     </main>
   )
 }

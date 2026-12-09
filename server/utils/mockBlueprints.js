@@ -118,6 +118,19 @@ module.exports = [
     notIncluded: [],
   },
   {
+    slug: 'non-technical-roles', company: 'Any company', testName: 'Non-technical roles test', tier: 'A',
+    about: 'For operations, business process, sales and analyst roles: aptitude and English first, then business sense and workplace judgement.',
+    sizeNote: 'Process and BPS drives (such as TCS BPS or Genpact) don\'t publish one fixed pattern, so this is a practice format built from what candidates report.',
+    sections: [
+      mcq('Numerical ability', 'aptitude', QUANT, size(15, 20), size(5, 7)),
+      mcq('Verbal ability', 'aptitude', VERBAL, size(20, 20), size(7, 7)),
+      mcq('Reasoning', 'aptitude', REASONING, size(15, 18), size(5, 6)),
+      mcq('Business and data', 'business', ['Business Maths', 'Data Interpretation', 'Excel Formulas', 'Business Basics', 'Finance Basics', 'Marketing'], size(12, 18), size(4, 6)),
+      mcq('Workplace judgement', 'business', ['Situational Judgement', 'Customer Service', 'Business Communication'], size(10, 10), size(4, 4)),
+    ],
+    notIncluded: ['Spoken rounds (JAM, Versant, voice and accent), email writing and group discussion. Practise these on the Communication page.', 'Typing speed tests.'],
+  },
+  {
     slug: 'system-design-basics', company: 'Any company', testName: 'System design fundamentals', tier: 'C',
     about: 'The written side of a design round: core concepts, quick estimates and object-oriented design. Good warm-up before a design interview.',
     sizeNote: 'Online tests rarely have a design section, so this is a practice format, not a copy of one company\'s test.',

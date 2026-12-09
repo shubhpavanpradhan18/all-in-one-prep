@@ -12,7 +12,7 @@ function signToken(user) {
 
 async function register(req, res) {
   try {
-    const { name, email, password, batch, collegeId } = req.body;
+    const { name, email, password, batch, collegeId, track } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'name, email and password are required' });
     }
@@ -31,12 +31,12 @@ async function register(req, res) {
     // able to self-promote to contributor/admin by sending role: 'admin' in
     // the signup request. New accounts always start as 'student'; an admin
     // promotes someone via the admin routes later.
-    const user = await User.create({ name, email, passwordHash, batch, collegeId });
+    const user = await User.create({ name, email, passwordHash, batch, collegeId, track: track === 'non_technical' ? 'non_technical' : 'technical' });
 
     const token = signToken(user);
     res.status(201).json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, track: user.track || 'technical' },
     });
   } catch (err) {
     res.status(500).json({ message: 'Registration failed', error: err.message });
@@ -63,7 +63,7 @@ async function login(req, res) {
     const token = signToken(user);
     res.json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, track: user.track || 'technical' },
     });
   } catch (err) {
     res.status(500).json({ message: 'Login failed', error: err.message });

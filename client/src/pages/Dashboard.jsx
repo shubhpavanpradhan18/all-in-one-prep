@@ -125,9 +125,13 @@ export default function Dashboard() {
   }, [])
 
   const firstName = user.name.split(' ')[0]
+  const nonTech = user.track === 'non_technical'
+  // Non-technical students see the modules their rounds use; everyone can still open the rest from Practice.
+  const moduleKeys = nonTech ? ['aptitude', 'business'] : Object.keys(MODULES).filter((k) => k !== 'business')
+  // Suggestions stay within the student's track.
+  const weak = (data?.weak || []).filter((w) => moduleKeys.includes(w.module))
   const a = data?.activity
   const byModule = Object.fromEntries((data?.progress || []).map((p) => [p.module, p]))
-  const weak = data?.weak || []
   const nextTopic = weak[0]
   const startLink = nextTopic ? `/practice/${nextTopic.module}?topic=${encodeURIComponent(nextTopic.topic)}` : '/practice/aptitude'
 
@@ -181,7 +185,8 @@ export default function Dashboard() {
       <section className="section">
         <h2>Modules</h2>
         <div className="module-cards">
-          {Object.entries(MODULES).map(([key, m]) => {
+          {moduleKeys.map((key) => {
+            const m = MODULES[key]
             const s = byModule[key]
             return (
               <Link className="module-card" to={`/practice/${key}`} key={key}>
@@ -198,6 +203,13 @@ export default function Dashboard() {
               </Link>
             )
           })}
+          {nonTech && (
+            <Link className="module-card" to="/communication">
+              <span className="module-name">Communication</span>
+              <span className="module-blurb">Just a Minute, email writing and group discussions, with feedback on each attempt.</span>
+              <span className="module-foot"><span>Spoken and written rounds</span><span className="module-go">Practise</span></span>
+            </Link>
+          )}
         </div>
       </section>
 
@@ -246,7 +258,13 @@ export default function Dashboard() {
             <li>
               <Link to="/interview">
                 <span>Practise a mock interview</span>
-                <small>Technical, HR or managerial, with feedback</small>
+                <small>{nonTech ? 'Non-technical role, HR or managerial, with feedback' : 'Technical, HR or managerial, with feedback'}</small>
+              </Link>
+            </li>
+            <li>
+              <Link to="/communication">
+                <span>{nonTech ? 'Practise a group discussion' : 'Practise communication'}</span>
+                <small>JAM, email writing and group discussions</small>
               </Link>
             </li>
             <li>

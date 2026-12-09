@@ -13,6 +13,7 @@ const handWritten = [
   ...require('./questions/dsaBatch4'),
   ...require('./questions/dsaBatch5'),
   ...require('./questions/systemDesign'),
+  ...require('./questions/business'),
   ...require('./designCases').questions,
 ];
 const handTexts = new Set(handWritten.map((q) => q.questionText));

@@ -31,6 +31,7 @@ app.use('/api/mock', require('./routes/mock'));
 app.use('/api/interviews', require('./routes/interviews'));
 app.use('/api/design', require('./routes/design'));
 app.use('/api/placement', require('./routes/placement'));
+app.use('/api/communication', require('./routes/communication'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/notices', require('./middleware/auth'), require('./controllers/placementController').notices);
 

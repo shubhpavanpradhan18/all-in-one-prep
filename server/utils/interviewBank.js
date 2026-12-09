@@ -342,6 +342,57 @@ const DESIGN = [
   ], [0, 1, 2, 4]),
 ];
 
+// Non-technical role interviews: business process, operations, sales,
+// analyst and support roles. One question from each group, then closing.
+const BUSINESS = {
+  groups: [
+    ['Role fit', [
+      Q('biz-why-role', 'Role fit', 'Why do you want a non-technical role such as operations, sales or business analysis, rather than a technical one?', [
+        'A genuine reason linked to their strengths (people, process, numbers, communication)', 'Shows they understand what the role involves day to day', 'Does not sound like a fallback choice',
+      ]),
+      Q('biz-shift', 'Role fit', 'Process roles often involve night shifts, targets and repetitive tasks. How do you feel about that, and how would you stay accurate?', [
+        'An honest, positive answer about shifts and targets', 'Concrete habits for accuracy, such as checklists or double-checking', 'Mentions learning or growth within the role',
+      ]),
+      Q('biz-company-work', 'Role fit', 'What do you understand about what {company} does for its clients, and where would someone in your role fit in?', [
+        'Basic facts about the company\'s services and clients', 'Links the role to delivering those services', 'Shows some research rather than generic praise',
+      ]),
+    ]],
+    ['Customer and sales', [
+      Q('biz-angry-customer', 'Customer handling', 'A customer calls, very angry that a refund promised two weeks ago has not arrived. Walk me through how you would handle the call.', [
+        'Listens and acknowledges the frustration without arguing', 'Apologises and gathers the order or ticket details', 'Checks the status and gives a clear next step with a time', 'Follows up and records the case',
+      ]),
+      Q('biz-sell-pen', 'Sales', 'Sell me this pen. You have one minute.', [
+        'Asks a question about the buyer\'s needs first', 'Links features to a benefit for the buyer', 'Handles an objection or creates a reason to buy now', 'Asks for the sale',
+      ]),
+      Q('biz-objection', 'Sales', 'A customer says your product is too expensive compared with a competitor. How do you respond?', [
+        'Acknowledges the concern rather than dismissing it', 'Asks what they are comparing', 'Explains value: quality, support, total cost or results', 'Offers an option such as a plan or trial, without running down the competitor',
+      ]),
+    ]],
+    ['Business thinking', [
+      Q('biz-sales-drop', 'Business thinking', 'Sales of a product dropped 20% last month. How would you find out why?', [
+        'Clarifies the facts: which product, regions and time period', 'Splits the problem: price, competition, season, supply, marketing, product issues', 'Uses data to test each idea', 'Suggests next steps once the cause is found',
+      ]),
+      Q('biz-guesstimate', 'Business thinking', 'Roughly how many cups of tea are sold in your city in a day? Talk me through your estimate.', [
+        'States a clear starting number, such as the city\'s population', 'Breaks it into steps (share who drink tea, cups per day, share bought outside)', 'Uses round, sensible assumptions and says them out loud', 'Reaches a final number and sanity-checks it',
+      ]),
+      Q('biz-excel', 'Business thinking', 'You are given a spreadsheet of 10,000 customer orders. How would you find the top five customers by spending?', [
+        'Groups by customer with a pivot table or SUMIF', 'Sorts by total spend and picks the top five', 'Checks for duplicate or messy customer names', 'Mentions presenting the result clearly',
+      ]),
+    ]],
+    ['Situations', [
+      Q('biz-target-miss', 'Situational', 'Your team is behind on its monthly target with one week left. What would you do?', [
+        'Finds out where the gap is and how big', 'Prioritises the highest-value actions', 'Communicates with the team lead early', 'Stays honest rather than cutting corners',
+      ]),
+      Q('biz-process-error', 'Situational', 'You notice that a process your team follows every day often causes errors. What would you do?', [
+        'Collects examples and data on the errors', 'Suggests a specific improvement', 'Raises it with the lead through the right channel', 'Offers to help test the change',
+      ]),
+      Q('biz-confidential', 'Situational', 'A friend asks you for a client\'s contact details that you can see at work. What do you do?', [
+        'Refuses clearly and politely', 'Explains data confidentiality and the company\'s policy', 'Would report pressure or misuse if it continued',
+      ]),
+    ]],
+  ],
+};
+
 const TYPES = {
   'technical-service': {
     label: 'Technical interview', short: 'Service company technical',
@@ -358,6 +409,10 @@ const TYPES = {
   'system-design': {
     label: 'System design interview', short: 'System design',
     blurb: 'One design problem in stages: requirements, estimates, core design, data, scaling and trade-offs. Includes low-level (class) design rounds. Asked by Amazon and product companies.',
+  },
+  'business-role': {
+    label: 'Non-technical role interview', short: 'Non-technical role',
+    blurb: 'Operations, sales, analyst and support roles: why this role, handling customers, business thinking and workplace situations.',
   },
   managerial: {
     label: 'Managerial round', short: 'Managerial',
@@ -384,6 +439,13 @@ function buildPlan(type, length, company, rnd = Math.random) {
     items = [HR.intro, ...pick(pool, n - 2), HR.closing];
   } else if (type === 'managerial') {
     items = [...pick(MANAGERIAL, n - 2), HR.pool.find((q) => q.key === 'five-years'), HR.closing];
+  } else if (type === 'business-role') {
+    // Introduction, one question from each group, then closing; the quick
+    // version drops two groups.
+    const chosen = n === LENGTHS.quick ? pick(BUSINESS.groups, 2) : BUSINESS.groups;
+    const groups = BUSINESS.groups.filter((g) => chosen.includes(g)); // keep the usual order
+    items = [HR.intro, ...groups.map((g) => pick(g[1], 1)[0]), HR.closing].slice(0, n);
+    if (items[items.length - 1] !== HR.closing) items[items.length - 1] = HR.closing;
   } else if (type === 'system-design') {
     const problem = pick(DESIGN, 1)[0];
     items = n === LENGTHS.quick ? problem.quick.map((i) => problem.stages[i]) : problem.stages;
@@ -406,4 +468,4 @@ function buildPlan(type, length, company, rnd = Math.random) {
 // Interview types with a technical accuracy score in the report.
 const isTechnical = (type) => type.startsWith('technical') || type === 'system-design';
 
-module.exports = { TYPES, LENGTHS, COMPANIES, buildPlan, isTechnical, HR, MANAGERIAL, SERVICE_TECH, PRODUCT_TECH, DESIGN };
+module.exports = { TYPES, LENGTHS, COMPANIES, buildPlan, isTechnical, HR, MANAGERIAL, SERVICE_TECH, PRODUCT_TECH, DESIGN, BUSINESS };

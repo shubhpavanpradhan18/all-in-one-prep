@@ -15,6 +15,8 @@ const userSchema = new mongoose.Schema({
     default: 'student',
   },
 
+  // Which roles the student is preparing for; changes the home page and readiness.
+  track: { type: String, enum: ['technical', 'non_technical'], default: 'technical' },
   batch: { type: String, trim: true },       // e.g. "MCA 2026-28"
   collegeId: { type: String, trim: true },   // roll no. / registration no.
 }, { timestamps: true });

@@ -17,6 +17,10 @@ export const MODULES = {
     name: 'Code Reading',
     blurb: 'Read code instead of writing it: predict the output, find and fix bugs, judge complexity and work out what a function does.',
   },
+  business: {
+    name: 'Business Skills',
+    blurb: 'Business, marketing and finance basics, business maths, data tables, Excel formulas, workplace emails and judgement.',
+  },
   system_design: {
     name: 'System Design',
     blurb: 'Scaling, caching, databases, queues and reliability, plus estimation, SOLID, design patterns and class design.',

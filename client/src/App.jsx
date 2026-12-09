@@ -23,6 +23,7 @@ import Placement from './pages/Placement'
 import PlacementStudent from './pages/PlacementStudent'
 import People from './pages/People'
 import Profile from './pages/Profile'
+import Communication, { CommunicationReview } from './pages/Communication'
 
 // Every logged-in page shares the top bar and the Prep chat bubble.
 function AppShell() {
@@ -60,6 +61,8 @@ export default function App() {
             <Route path="/interview/report/:id" element={<InterviewReport />} />
             <Route path="/resume" element={<ResumeCheck />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/communication" element={<Communication />} />
+            <Route path="/communication/review/:id" element={<CommunicationReview />} />
             <Route path="/placement" element={<ProtectedRoute roles={['placement_officer', 'admin']}><Placement /></ProtectedRoute>} />
             <Route path="/placement/students/:id" element={<ProtectedRoute roles={['placement_officer', 'admin']}><PlacementStudent /></ProtectedRoute>} />
             <Route path="/admin/people" element={<ProtectedRoute roles={['admin']}><People /></ProtectedRoute>} />

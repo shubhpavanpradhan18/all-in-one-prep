@@ -8,10 +8,11 @@ const aptitude = require('./aptitude');
 const pseudocode = require('./pseudocode');
 const verbal = require('./verbal');
 const systemDesign = require('./systemDesign');
+const business = require('./business');
 const drillFamilies = [...require('./dsaDrills'), ...require('./dsaDrills2')];
 const { problem } = require('../questions/dsaHelpers');
 
-const VARIANTS = { aptitude: 30, cs_fundamentals: 25, dsa: 30, system_design: 25 };
+const VARIANTS = { aptitude: 30, cs_fundamentals: 25, dsa: 30, system_design: 25, business: 25 };
 const SEED_VERSION = 'v1'; // change to produce a completely fresh set
 
 function expand(template) {
@@ -88,7 +89,7 @@ function expandDrill(family) {
   return out;
 }
 
-const templates = [...aptitude, ...verbal, ...pseudocode, ...systemDesign, ...drillFamilies.map((f) => ({ ...f, module: 'dsa' }))];
-const questions = [...[...aptitude, ...verbal, ...pseudocode, ...systemDesign].flatMap(expand), ...drillFamilies.flatMap(expandDrill)];
+const templates = [...aptitude, ...verbal, ...pseudocode, ...systemDesign, ...business, ...drillFamilies.map((f) => ({ ...f, module: 'dsa' }))];
+const questions = [...[...aptitude, ...verbal, ...pseudocode, ...systemDesign, ...business].flatMap(expand), ...drillFamilies.flatMap(expandDrill)];
 
 module.exports = { templates, questions, VARIANTS };

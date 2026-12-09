@@ -4,7 +4,8 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 
 const ROLES = ['student', 'contributor', 'placement_officer', 'admin'];
-const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, batch: u.batch || '', collegeId: u.collegeId || '' });
+const TRACKS = ['technical', 'non_technical'];
+const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, batch: u.batch || '', collegeId: u.collegeId || '', track: u.track || 'technical' });
 
 // GET /api/auth/me - the current account, with the role as it is now
 // (an admin may have changed it since the user signed in).
@@ -18,12 +19,12 @@ async function me(req, res) {
   }
 }
 
-// PATCH /api/auth/me { name, batch, collegeId } - students fix their own details.
+// PATCH /api/auth/me { name, batch, collegeId, track } - students fix their own details.
 async function updateMe(req, res) {
   try {
     const u = await User.findById(req.user.id);
     if (!u) return res.status(404).json({ message: 'Account not found.' });
-    const { name, batch, collegeId } = req.body || {};
+    const { name, batch, collegeId, track } = req.body || {};
     if (name !== undefined) {
       const n = String(name).trim();
       if (!n) return res.status(400).json({ message: 'Your name can\'t be empty.' });
@@ -31,6 +32,10 @@ async function updateMe(req, res) {
     }
     if (batch !== undefined) u.batch = String(batch).trim().slice(0, 40);
     if (collegeId !== undefined) u.collegeId = String(collegeId).trim().slice(0, 40);
+    if (track !== undefined) {
+      if (!TRACKS.includes(track)) return res.status(400).json({ message: 'Choose technical or non-technical.' });
+      u.track = track;
+    }
     await u.save();
     res.json(publicUser(u));
   } catch (err) {

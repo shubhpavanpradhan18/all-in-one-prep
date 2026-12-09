@@ -383,3 +383,89 @@ test('placement: access follows the role in the database, not the login token', 
     assert.equal(passed, true);
   } finally { User.findById = original; }
 });
+
+// ---------------------------------------------------------------- non-technical track
+test('communication: word, filler and pace figures come from code', () => {
+  const C = require('../utils/communication');
+  assert.equal(C.wordCount("I can't go, um, today."), 5);
+  assert.deepEqual(C.fillerCount('Um, basically, I like it, um, you know.'), { um: 2, basically: 1, 'you know': 1 });
+  const text = Array.from({ length: 120 }, () => 'word').join(' ');
+  const r = C.cleanJam({ scores: { relevance: 99, structure: 'x', language: 7, confidence: 8 }, outline: ['a', 'b', 'c', 'd', 'e'] }, { text, seconds: 60 });
+  assert.equal(r.scores.relevance, 10); // clamped
+  assert.equal(r.scores.structure, 5);  // default when unreadable
+  assert.equal(r.wordsPerMinute, 120);
+  assert.equal(r.outline.length, 4);
+  // Two lines can't score well, whatever the AI says.
+  const short = C.cleanJam({ scores: { relevance: 10, structure: 10, language: 10, confidence: 10 } }, { text: 'I think rain is nice.', seconds: 60 });
+  assert.ok(short.overall <= 2);
+});
+
+test('communication: email feedback checks every point and finds the subject line in code', () => {
+  const C = require('../utils/communication');
+  const task = C.EMAIL_TASKS[0];
+  const text = `Subject: Leave request\n\nDear Sir,\n${'I would like two days of leave next week. '.repeat(6)}\nRegards`;
+  const r = C.cleanEmail({ points: [{ covered: true }, { covered: 'true' }, { covered: false }], scores: { tone: 8, structure: 7, grammar: 9 } }, { task, text, seconds: 300 });
+  assert.equal(r.points.length, task.points.length); // missing entries count as not covered
+  assert.deepEqual(r.points.map((p) => p.covered), [true, true, false, false]);
+  assert.equal(r.coverage, 5);
+  assert.equal(r.hasSubject, true);
+  assert.equal(r.overall, Math.round(((5 * 3 + 8 + 7 + 9) / 6) * 10) / 10);
+});
+
+test('communication: GD remarks only come from the listed participants and never stall', () => {
+  const C = require('../utils/communication');
+  const r = C.readRemarks({ remarks: [{ speaker: 'ritika', text: 'Data says yes.' }, { speaker: 'Ritika', text: 'Again me.' }, { speaker: 'Student', text: 'I agree' }, { speaker: 'Aman', text: 'But consider costs.' }] });
+  assert.deepEqual(r.map((x) => x.speaker), ['Ritika', 'Aman']);
+  assert.equal(C.readRemarks('garbage').length, 1);
+  const rep = C.cleanGdReport({ scores: { content: 9, initiative: 9, listening: 9, communication: 9 } }, { turns: [
+    { speaker: 'Moderator', text: 'Begin.' }, { speaker: 'student', text: 'Short point.' }, { speaker: 'Aman', text: 'A long reply from Aman about the topic here.' },
+  ] });
+  assert.equal(rep.openedDiscussion, true);
+  assert.ok(rep.overall <= 2); // two words is not a real contribution
+});
+
+test('non-technical track: readiness covers its own modules and counts communication practice', () => {
+  const P = require('../utils/placement');
+  const now = new Date('2026-12-09T12:00:00Z');
+  const stats = {
+    attempts: new Map([['n1', { byModule: { aptitude: { total: 20, correct: 15 }, business: { total: 12, correct: 9 } }, last: now }]]),
+    mocks: new Map(), interviews: new Map(),
+    comms: new Map([['n1', [{ kind: 'gd', overall: 8, finishedAt: now }]]]),
+  };
+  const nonTech = P.studentRow({ _id: 'n1', name: 'N', email: 'n@x.in', track: 'non_technical' }, stats, now);
+  const tech = P.studentRow({ _id: 'n1', name: 'N', email: 'n@x.in' }, stats, now);
+  assert.equal(nonTech.modulesPractised, 2);
+  assert.equal(nonTech.readinessParts.coverage, 15); // both non-technical modules practised
+  assert.equal(tech.modulesPractised, 1);           // business doesn't count for technical
+  assert.equal(nonTech.readinessParts.interviews, 16);
+  assert.equal(tech.readinessParts.interviews, 0);
+  assert.equal(nonTech.commAvg, 8);
+});
+
+test('non-technical interview: intro, one question per group in order, closing', () => {
+  const { buildPlan, BUSINESS } = require('../utils/interviewBank');
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 10; i++) {
+    const full = buildPlan('business-role', 'standard', 'TCS', rnd);
+    assert.equal(full.length, 6);
+    assert.equal(full[0].key, 'intro'); assert.equal(full[5].key, 'your-questions');
+    const groupOf = (k) => BUSINESS.groups.findIndex((g) => g[1].some((q) => q.key === k));
+    assert.deepEqual(full.slice(1, 5).map((q) => groupOf(q.key)), [0, 1, 2, 3]);
+    const quick = buildPlan('business-role', 'quick', undefined, rnd);
+    assert.equal(quick.length, 4);
+    const order = quick.slice(1, 3).map((q) => groupOf(q.key));
+    assert.ok(order[0] < order[1]);
+    assert.ok(!quick.some((q) => q.prompt.includes('{company}')));
+  }
+});
+
+test('business generators: Excel formulas run through an independent evaluator', () => {
+  const { evaluateFormula } = require('../seed/generators/business');
+  const grid = ['    A       B        C', '-   -----   ------   -----', '1   Name    Region   Sales', '2   Divya   North      710', '3   Neha    East       380', '4   Karan   North      480'].join('\n');
+  assert.equal(evaluateFormula(grid, '=SUMIF(B2:B4, "North", C2:C4)'), '1190');
+  assert.equal(evaluateFormula(grid, '=COUNTIF(C2:C4, ">400")'), '2');
+  assert.equal(evaluateFormula(grid, '=VLOOKUP("Neha", A2:C4, 3, FALSE)'), '380');
+  assert.equal(evaluateFormula(grid, '=VLOOKUP("Zoya", A2:C4, 3, FALSE)'), '#N/A');
+  assert.equal(evaluateFormula(grid, '=IF(C3>=400, "Bonus", "No bonus")'), 'No bonus');
+  assert.equal(evaluateFormula(grid, '=COUNTIFS(B2:B4, "North", C2:C4, ">=500")'), '1');
+});

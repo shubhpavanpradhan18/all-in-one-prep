@@ -53,6 +53,7 @@ function UserMenu({ user, onLogout }) {
             <span className="small muted">{user.email}</span>
           </div>
           <Link role="menuitem" to="/companies" className="menu-phone-only">Company test patterns</Link>
+          <Link role="menuitem" to="/communication" className="menu-phone-only">Communication practice</Link>
           <Link role="menuitem" to="/profile">Your details</Link>
           {canPlace && <Link role="menuitem" to="/placement" className="menu-phone-only">Placement cell</Link>}
           {canContribute && <Link role="menuitem" to="/contribute">Contribute questions</Link>}
@@ -88,6 +89,7 @@ export default function Navbar() {
             <NavLink to="/practice/aptitude" className={() => (pathname.startsWith('/practice') ? 'active' : '')}>Practice</NavLink>
             <NavLink to="/mock">Mock tests</NavLink>
             <NavLink to="/interview">Interviews</NavLink>
+            <NavLink to="/communication">Communication</NavLink>
             <NavLink to="/companies">Companies</NavLink>
             <NavLink to="/resume">Resume</NavLink>
             {(user.role === 'placement_officer' || user.role === 'admin') && <NavLink to="/placement">Placement cell</NavLink>}
