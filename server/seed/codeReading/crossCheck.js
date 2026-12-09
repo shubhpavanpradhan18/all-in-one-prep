@@ -19,7 +19,7 @@ const { LANGS, renderHarness, jsFunction } = require('./ir');
 const { questions } = require('./index');
 const bugs = require('./bugs');
 const { shapes } = require('./complexity');
-const { snippets, POOLS } = require('./purpose');
+const { snippets, inputsFor } = require('./purpose');
 
 const LANG_OF = { Python: 'python', Java: 'java', 'C++': 'cpp', JavaScript: 'js' };
 const TIMEOUT = 20000;
@@ -105,11 +105,7 @@ for (const s of shapes) {
 }
 
 for (const sn of snippets) {
-  let seed = sn.answer.length * 131;
-  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-  let inputs = POOLS[sn.pool].inputs(rnd);
-  if (sn.small) inputs = inputs.filter(([n]) => n <= 40);
-  fnJobs(`purpose:${sn.answer.slice(8, 40)}`, sn.fn, inputs.slice(0, 30), ['default']);
+  fnJobs(`purpose:${sn.answer.slice(8, 40)}`, sn.fn, inputsFor(sn).slice(0, 30), ['default']);
 }
 
 // ---------------------------------------------------------------- run with a small pool

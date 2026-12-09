@@ -308,6 +308,200 @@ const templates = [
     },
     check,
   },
+
+  // ---------------------------------------------------------- added: harder programs
+  {
+    id: 'out-nested-calls', topic: 'Predict the Output', companyTier: 'B',
+    generate(r) {
+      const a = r.int(2, 4), b = r.int(1, 5), c = r.int(1, 6), x = r.int(3, 9), lang = r.pick(LANGS);
+      const prog = {
+        functions: [
+          { name: 'f', params: [['x', 'int']], ret: 'int', body: [['ret', `x * ${a} + ${b}`]] },
+          { name: 'g', params: [['x', 'int']], ret: 'int', body: [['ret', `x - ${c}`]] },
+        ],
+        main: [['let', 'x', 'int', String(x)], ['print', ['fn(f, fn(g, x))', 'fn(g, fn(f, x))']]],
+      };
+      const f = (v) => v * a + b, g = (v) => v - c;
+      return {
+        p: { prog }, text: ask(lang, prog), answer: sp(f(g(x)), g(f(x))),
+        distractors: [sp(g(f(x)), f(g(x))), sp(f(x), g(x)), sp(f(g(x)), f(g(x))), sp(f(x) + g(x), g(f(x)))],
+        explanation: `Inner calls run first. f(g(${x})) = f(${g(x)}) = ${f(g(x))}, and g(f(${x})) = g(${f(x)}) = ${g(f(x))}. The order of composition matters.`,
+      };
+    },
+    check,
+  },
+  {
+    id: 'out-fib-calls', topic: 'Predict the Output', companyTier: 'C',
+    generate(r) {
+      const n = r.int(3, 8), lang = r.pick(LANGS);
+      const prog = {
+        globals: [['calls', 'int', '0']],
+        functions: [{ name: 'fib', params: [['n', 'int']], ret: 'int', globals: ['calls'], body: [
+          ['inc', 'calls', '1'], ['if', 'n < 2', [['ret', 'n']]], ['ret', 'fn(fib, n - 1) + fn(fib, n - 2)'],
+        ] }],
+        main: [['let', 'v', 'int', `fn(fib, ${n})`], ['print', ['v', 'calls']]],
+      };
+      const fib = (k) => (k < 2 ? k : fib(k - 1) + fib(k - 2));
+      let calls = 0; const count = (k) => { calls++; if (k < 2) return k; return count(k - 1) + count(k - 2); }; count(n);
+      return {
+        p: { prog }, text: ask(lang, prog), answer: sp(fib(n), calls),
+        distractors: [sp(fib(n), n), sp(fib(n), calls - 1), sp(fib(n + 1), calls), sp(fib(n), 2 ** n)],
+        explanation: `fib(${n}) = ${fib(n)}. The counter goes up once per call, including the calls for n = 0 and 1. Plain recursive Fibonacci makes ${calls} calls here; the number of calls grows exponentially, which is why memoisation matters.`,
+      };
+    },
+    check,
+  },
+  {
+    id: 'out-collatz', topic: 'Predict the Output', companyTier: 'B',
+    generate(r) {
+      const n = r.int(5, 40), lang = r.pick(LANGS);
+      const prog = { main: [
+        ['let', 'n', 'int', String(n)], ['let', 'steps', 'int', '0'], ['let', 'peak', 'int', 'n'],
+        ['while', 'n != 1', [
+          ['if', 'n % 2 == 0', [['set', 'n', 'idiv(n, 2)']], [['set', 'n', '3 * n + 1']]],
+          ['inc', 'steps', '1'], ['set', 'peak', 'amax(peak, n)'],
+        ]],
+        ['print', ['steps', 'peak']],
+      ] };
+      let m = n, steps = 0, peak = n, odd = 0; while (m !== 1) { if (m % 2 === 0) m /= 2; else { m = 3 * m + 1; odd++; } steps++; peak = Math.max(peak, m); }
+      return {
+        p: { prog }, text: ask(lang, prog), answer: sp(steps, peak),
+        distractors: [sp(steps + 1, peak), sp(steps - 1, peak), sp(odd, peak), sp(steps, n)],
+        explanation: `Starting from ${n}: halve even numbers, and turn odd numbers into 3n + 1, until reaching 1. That takes ${steps} steps, and the largest value reached is ${peak}.`,
+      };
+    },
+    check,
+  },
+  {
+    id: 'out-nested-break', topic: 'Predict the Output', companyTier: 'C',
+    generate(r) {
+      const n = r.int(3, 7), m = r.int(2, 6), lang = r.pick(LANGS);
+      const prog = { main: [
+        ['let', 'count', 'int', '0'],
+        ['for', 'i', '0', String(n), {}, [['for', 'j', '0', String(m), {}, [['if', 'j == i', [['break']]], ['inc', 'count', '1']]]]],
+        ['print', ['count']],
+      ] };
+      let count = 0; for (let i = 0; i < n; i++) count += Math.min(i, m);
+      let noCap = 0; for (let i = 0; i < n; i++) noCap += i;
+      return {
+        p: { prog }, text: ask(lang, prog), answer: String(count),
+        distractors: [n * m, noCap, n * m - Math.min(n, m), 0].map(String),
+        explanation: `break leaves only the inner loop. For each i, the inner loop counts j = 0 … i − 1 and stops at j = i, but never more than ${m} values. Adding min(i, ${m}) for i = 0 to ${n - 1} gives ${count}.`,
+      };
+    },
+    check,
+  },
+  {
+    id: 'out-bubble-pass', topic: 'Predict the Output', companyTier: 'B',
+    generate(r) {
+      const a = Array.from({ length: 5 }, () => r.int(1, 20)), passes = r.int(1, 2), lang = r.pick(LANGS);
+      const prog = { main: [
+        ['let', 'a', 'int[]', `arr(${a.join(', ')})`],
+        ['for', 'p', '0', String(passes), {}, [['for', 'i', '0', 'alen(a) - 1', {}, [
+          ['if', 'a[i] > a[i + 1]', [['let', 't', 'int', 'a[i]'], ['set', 'a[i]', 'a[i + 1]'], ['set', 'a[i + 1]', 't']]],
+        ]]]],
+        ['print', ['a[0]', 'a[2]', 'a[4]']],
+      ] };
+      const b = [...a]; for (let p = 0; p < passes; p++) for (let i = 0; i < 4; i++) if (b[i] > b[i + 1]) [b[i], b[i + 1]] = [b[i + 1], b[i]];
+      const sorted = [...a].sort((x, y) => x - y);
+      const one = [...a]; for (let i = 0; i < 4; i++) if (one[i] > one[i + 1]) [one[i], one[i + 1]] = [one[i + 1], one[i]];
+      const pick = (x) => sp(x[0], x[2], x[4]);
+      return {
+        p: { prog }, text: ask(lang, prog), answer: pick(b),
+        distractors: [pick(sorted), pick(a), pick(one), pick([...b].reverse())],
+        explanation: `Each pass of bubble sort swaps neighbours that are out of order, carrying the largest remaining value to the end. After ${passes} pass${passes > 1 ? 'es' : ''} the array is [${b.join(', ')}], which is not necessarily fully sorted.`,
+      };
+    },
+    check,
+  },
+  {
+    id: 'out-digital-root', topic: 'Predict the Output', companyTier: 'C',
+    generate(r) {
+      const n = r.int(100, 99999), lang = r.pick(LANGS);
+      const prog = {
+        functions: [{ name: 'root', params: [['n', 'int']], ret: 'int', body: [
+          ['if', 'n < 10', [['ret', 'n']]],
+          ['let', 's', 'int', '0'],
+          ['while', 'n > 0', [['inc', 's', 'n % 10'], ['set', 'n', 'idiv(n, 10)']]],
+          ['ret', 'fn(root, s)'],
+        ] }],
+        main: [['print', [`fn(root, ${n})`]]],
+      };
+      const ds = (x) => String(x).split('').reduce((t, d) => t + Number(d), 0);
+      let v = n; const chain = [n]; while (v >= 10) { v = ds(v); chain.push(v); }
+      return {
+        p: { prog }, text: ask(lang, prog), answer: String(v),
+        distractors: [ds(n), n % 10, String(n).length, v + 1].map(String),
+        explanation: `The function adds up the digits and calls itself again until one digit is left: ${chain.join(' → ')}. So it prints ${v}.`,
+      };
+    },
+    check,
+  },
+  {
+    id: 'out-two-pointer', topic: 'Predict the Output', companyTier: 'C',
+    generate(r) {
+      const a = [...new Set(Array.from({ length: 7 }, () => r.int(1, 20)))].sort((x, y) => x - y), t = r.int(8, 30), lang = r.pick(LANGS);
+      const prog = { main: [
+        ['let', 'a', 'int[]', `arr(${a.join(', ')})`], ['let', 'i', 'int', '0'], ['let', 'j', 'int', 'alen(a) - 1'], ['let', 'steps', 'int', '0'],
+        ['while', 'i < j', [
+          ['let', 's', 'int', 'a[i] + a[j]'],
+          ['if', `s == ${t}`, [['break']]],
+          ['if', `s < ${t}`, [['inc', 'i', '1']], [['set', 'j', 'j - 1']]],
+          ['inc', 'steps', '1'],
+        ]],
+        ['print', ['i', 'j', 'steps']],
+      ] };
+      let i = 0, j = a.length - 1, steps = 0; while (i < j) { const s2 = a[i] + a[j]; if (s2 === t) break; if (s2 < t) i++; else j--; steps++; }
+      return {
+        p: { prog }, text: ask(lang, prog), answer: sp(i, j, steps),
+        distractors: [sp(i, j, steps + 1), sp(j, i, steps), sp(i + 1, j, steps), sp(0, a.length - 1, steps)],
+        explanation: `The pointers start at both ends of [${a.join(', ')}]. A sum below ${t} moves i right; a sum above moves j left. ${i < j ? `They stop at a[${i}] + a[${j}] = ${t}` : `They meet without finding ${t}`} after ${steps} moves.`,
+      };
+    },
+    check,
+  },
+  {
+    id: 'out-gcd-lcm', topic: 'Predict the Output', companyTier: 'B',
+    generate(r) {
+      const g0 = r.int(2, 9), a = g0 * r.int(2, 9), b = g0 * r.int(2, 9), lang = r.pick(LANGS);
+      const prog = { main: [
+        ['let', 'a', 'int', String(a)], ['let', 'b', 'int', String(b)], ['let', 'x', 'int', 'a'], ['let', 'y', 'int', 'b'],
+        ['while', 'y != 0', [['let', 't', 'int', 'x % y'], ['set', 'x', 'y'], ['set', 'y', 't']]],
+        ['print', ['x', 'idiv(a * b, x)']],
+      ] };
+      let x = a, y = b; while (y) [x, y] = [y, x % y];
+      return {
+        p: { prog }, text: ask(lang, prog), answer: sp(x, (a * b) / x),
+        distractors: [sp(x, a * b), sp(Math.min(a, b), (a * b) / Math.min(a, b)), sp(g0, a * b), sp(x, Math.max(a, b))],
+        explanation: `The loop is Euclid's algorithm, so x ends as gcd(${a}, ${b}) = ${x}. Then a × b ÷ gcd gives the lcm: ${a * b} ÷ ${x} = ${(a * b) / x}.`,
+      };
+    },
+    check,
+  },
+  {
+    id: 'out-most-frequent', topic: 'Predict the Output', companyTier: 'C',
+    generate(r) {
+      const w = Array.from({ length: r.int(7, 11) }, () => 'abcde'[r.int(0, 4)]).join(''), lang = r.pick(LANGS);
+      const prog = { main: [
+        ['let', 'w', 'str', `"${w}"`], ['let', 'freq', 'map', null],
+        ['each', 'c', 'char', 'w', [['call', 'mapInc(freq, c)']]],
+        ['let', 'best', 'char', 'ch(w, 0)'],
+        ['each', 'c', 'char', 'w', [['if', 'mapGet(freq, c) > mapGet(freq, best)', [['set', 'best', 'c']]]]],
+        ['print', ['best', 'mapGet(freq, best)']],
+      ] };
+      const f = {}; for (const c of w) f[c] = (f[c] || 0) + 1;
+      let best = w[0]; for (const c of w) if (f[c] > f[best]) best = c;
+      const max = f[best];
+      const last = [...w].reverse().find((c) => f[c] === max);
+      const firstSorted = Object.keys(f).sort().find((c) => f[c] === max);
+      return {
+        p: { prog }, text: ask(lang, prog), answer: sp(best, max),
+        distractors: [sp(last, max), sp(firstSorted, max), sp(w[0], f[w[0]]), sp(best, max + 1)],
+        explanation: `The map counts each letter of "${w}". The second loop keeps the first letter (in word order) with the highest count, because it only replaces best on a strictly greater count. "${best}" appears ${max} times.`,
+      };
+    },
+    check,
+  },
 ];
 
 module.exports = templates.map((t) => ({ ...t, companyTags: TAGS }));

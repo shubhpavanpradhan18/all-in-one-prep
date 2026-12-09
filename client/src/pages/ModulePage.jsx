@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
-import { CODE_LANGUAGES, COMPANIES, MODULES, TIERS } from '../constants'
+import { CODE_LANGUAGES, COMPANIES, MODULES, tiersFor } from '../constants'
 import { DesignTabs } from './DesignCases'
 import QuestionItem from '../components/QuestionItem'
 import VideoPanel from '../components/VideoPanel'
@@ -39,6 +39,7 @@ export default function ModulePage() {
   const activeFilters = [tier, topic, company, fresh, lang].filter(Boolean).length
 
   const info = MODULES[module]
+  const TIERS = tiersFor(module)
 
   function params(extra = {}) {
     const p = { module, ...extra }
@@ -130,7 +131,7 @@ export default function ModulePage() {
       </nav>
       <div className="page-head">
         <h1>{info.name}</h1>
-        <p>{info.blurb} Pick a tier to match the companies you're preparing for.</p>
+        <p>{info.blurb} {module === 'code_reading' ? 'Pick a difficulty to match where you are.' : 'Pick a tier to match the companies you\'re preparing for.'}</p>
       </div>
 
       {module === 'system_design' && <DesignTabs current="questions" />}
@@ -159,9 +160,9 @@ export default function ModulePage() {
       </button>
       <div className={`filters${showFilters ? ' open' : ''}`} id="filters">
         <div>
-          <div className="small" style={{ fontWeight: 700, marginBottom: '0.3rem' }}>Company tier</div>
-          <div className="tier-tabs" role="group" aria-label="Company tier">
-            <button className="tier-tab" aria-pressed={!tier} onClick={() => setFilter('tier', '')}>All tiers</button>
+          <div className="small" style={{ fontWeight: 700, marginBottom: '0.3rem' }}>{isCode ? 'Difficulty' : 'Company tier'}</div>
+          <div className="tier-tabs" role="group" aria-label={isCode ? 'Difficulty' : 'Company tier'}>
+            <button className="tier-tab" aria-pressed={!tier} onClick={() => setFilter('tier', '')}>{isCode ? 'All levels' : 'All tiers'}</button>
             {Object.entries(TIERS).map(([key, t]) => (
               <button key={key} className="tier-tab" aria-pressed={tier === key}
                 title={t.detail} onClick={() => setFilter('tier', key)}>

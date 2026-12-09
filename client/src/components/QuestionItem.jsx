@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
-import { DRILL_TOPICS, TIERS } from '../constants'
+import { DRILL_TOPICS, tiersFor } from '../constants'
 import CodeRunner from './CodeRunner'
 
 const LETTERS = 'ABCDEFGH'
@@ -169,8 +169,8 @@ export default function QuestionItem({ number, question, onResult }) {
       <div>
         <div className="q-meta">
           <span className="tag">{question.topic}</span>
-          <span className="tag" title={TIERS[question.companyTier]?.detail}>
-            {TIERS[question.companyTier]?.name}
+          <span className="tag" title={tiersFor(question.module)[question.companyTier]?.detail}>
+            {tiersFor(question.module)[question.companyTier]?.name}
           </span>
           {question.verified ? (
             <span className="tag tag-verified" title="Confirmed by a senior or from a real interview report">

@@ -36,6 +36,16 @@ export const TIERS = {
   D: { name: 'Tier D', detail: 'Top-tier companies like Google, Amazon' },
 }
 
+// Code reading questions use the tier letter as a difficulty level instead
+// of a company group, so they get their own names.
+export const DIFFICULTY = {
+  A: { name: 'Easy', detail: 'Short snippets and one idea at a time' },
+  B: { name: 'Medium', detail: 'Several steps to trace or a common trap' },
+  C: { name: 'Hard', detail: 'Subtle bugs, recursion and tricky loops' },
+  D: { name: 'Very hard', detail: 'Interview-level traps and classic algorithms' },
+}
+export const tiersFor = (module) => (module === 'code_reading' ? DIFFICULTY : TIERS)
+
 // DSA topics that have pattern drills (see server/seed/generators/dsaDrills.js).
 export const DRILL_TOPICS = ['Arrays', 'Strings', 'Two Pointers', 'Sliding Window', 'Hashing', 'Stack', 'Binary Search', 'Intervals', 'Trees', 'Graphs', 'Greedy', 'Dynamic Programming']
 

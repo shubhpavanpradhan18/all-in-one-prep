@@ -285,3 +285,15 @@ test('system design interviews: one problem, in stages, sized by length', () => 
   }
   assert.ok(isTechnical('system-design') && !isTechnical('hr'));
 });
+
+test('code reading: enough distinct practice per language, at several difficulty levels', () => {
+  const { questions } = require('../seed/codeReading');
+  const MIN_PER_LANGUAGE = { 'Predict the Output': 100, 'Find the Bug': 25, 'Fix the Bug': 25, 'Time Complexity': 30, 'Code Purpose': 40 };
+  for (const [topic, min] of Object.entries(MIN_PER_LANGUAGE)) {
+    const qs = questions.filter((q) => q.topic === topic);
+    for (const lang of ['Python', 'Java', 'C++', 'JavaScript']) {
+      assert.ok(qs.filter((q) => q.subtopic === lang).length >= min, `${topic} in ${lang}`);
+    }
+    assert.ok(new Set(qs.map((q) => q.companyTier)).size >= 3, `${topic} difficulty levels`);
+  }
+});

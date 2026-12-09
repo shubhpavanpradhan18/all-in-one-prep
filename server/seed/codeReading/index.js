@@ -56,7 +56,7 @@ function expand(template) {
       topic: template.topic,
       subtopic: languageOf(g.text),
       type: 'mcq',
-      companyTier: template.companyTier,
+      companyTier: g.tier || template.companyTier,
       companyTags: template.companyTags,
       questionText: g.text,
       options: r.shuffle([answer, ...wrong]),
